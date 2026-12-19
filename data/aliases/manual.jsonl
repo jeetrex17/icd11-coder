@@ -1,0 +1,387 @@
+{"code": "1F40", "alias": "falciparum malaria", "src": "manual"}
+{"code": "1F40", "alias": "malaria falciparum", "src": "manual"}
+{"code": "1F40", "alias": "Plasmodium falciparum malaria", "src": "manual"}
+{"code": "1F40", "alias": "falciparum", "src": "manual"}
+{"code": "1F41", "alias": "vivax malaria", "src": "manual"}
+{"code": "1F41", "alias": "malaria vivax", "src": "manual"}
+{"code": "1F41", "alias": "Plasmodium vivax malaria", "src": "manual"}
+{"code": "1F45", "alias": "malaria RDT positive", "src": "manual"}
+{"code": "1F45", "alias": "clinical malaria", "src": "manual"}
+{"code": "1F45", "alias": "mRDT positive", "src": "manual"}
+{"code": "1F4Z", "alias": "malaria", "src": "manual"}
+{"code": "1F4Z", "alias": "uncomplicated malaria", "src": "manual"}
+{"code": "1A07", "alias": "enteric fever", "src": "manual"}
+{"code": "1A07", "alias": "typhoid", "src": "manual"}
+{"code": "1A07", "alias": "typhoid fever", "src": "manual"}
+{"code": "1B10", "alias": "pulmonary tuberculosis", "src": "manual"}
+{"code": "1B10", "alias": "pulmonary TB", "src": "manual"}
+{"code": "1B10", "alias": "PTB", "src": "manual"}
+{"code": "1B10", "alias": "TB", "src": "manual"}
+{"code": "1B10", "alias": "TB of the lung", "src": "manual"}
+{"code": "1B10", "alias": "respiratory TB", "src": "manual"}
+{"code": "1B14", "alias": "latent TB", "src": "manual"}
+{"code": "1B14", "alias": "latent tuberculosis", "src": "manual"}
+{"code": "1B14", "alias": "TB infection", "src": "manual"}
+{"code": "1C62", "alias": "HIV", "src": "manual"}
+{"code": "1C62", "alias": "HIV positive", "src": "manual"}
+{"code": "1C62", "alias": "HIV infection", "src": "manual"}
+{"code": "1C62", "alias": "HIV disease", "src": "manual"}
+{"code": "1C62", "alias": "on ART", "src": "manual"}
+{"code": "1C62", "alias": "antiretroviral therapy", "src": "manual"}
+{"code": "1C62", "alias": "ARVs", "src": "manual"}
+{"code": "1C62", "alias": "viral load suppressed", "src": "manual"}
+{"code": "1E90", "alias": "chickenpox", "src": "manual"}
+{"code": "1E90", "alias": "chicken pox", "src": "manual"}
+{"code": "1E90", "alias": "varicella", "src": "manual"}
+{"code": "1E90", "alias": "varicella zoster", "src": "manual"}
+{"code": "1E90", "alias": "VZV infection", "src": "manual"}
+{"code": "1G05", "alias": "jiggers", "src": "manual"}
+{"code": "1G05", "alias": "jigger", "src": "manual"}
+{"code": "1G05", "alias": "jigger infestation", "src": "manual"}
+{"code": "1G05", "alias": "chigoe flea", "src": "manual"}
+{"code": "1G05", "alias": "sand flea infestation", "src": "manual"}
+{"code": "1G05", "alias": "Tunga penetrans", "src": "manual"}
+{"code": "1F86", "alias": "bilharzia", "src": "manual"}
+{"code": "1F86", "alias": "schistosomiasis", "src": "manual"}
+{"code": "1F86", "alias": "snail fever", "src": "manual"}
+{"code": "1F86.0", "alias": "urinary bilharzia", "src": "manual"}
+{"code": "1F86.0", "alias": "urinary schistosomiasis", "src": "manual"}
+{"code": "1F86.0", "alias": "bladder bilharzia", "src": "manual"}
+{"code": "1F86.0", "alias": "Schistosoma haematobium", "src": "manual"}
+{"code": "1F23", "alias": "thrush", "src": "manual"}
+{"code": "1F23", "alias": "candidiasis", "src": "manual"}
+{"code": "1F23", "alias": "candida infection", "src": "manual"}
+{"code": "1F23", "alias": "moniliasis", "src": "manual"}
+{"code": "1F23", "alias": "yeast infection", "src": "manual"}
+{"code": "1F23.10", "alias": "vaginal thrush", "src": "manual"}
+{"code": "1F23.10", "alias": "vulvovaginal thrush", "src": "manual"}
+{"code": "1F23.10", "alias": "vaginal candidiasis", "src": "manual"}
+{"code": "1F23.10", "alias": "vulvovaginal candidiasis", "src": "manual"}
+{"code": "1F23.10", "alias": "candida vaginitis", "src": "manual"}
+{"code": "1F23.10", "alias": "vaginal yeast infection", "src": "manual"}
+{"code": "1F23.0", "alias": "oral thrush", "src": "manual"}
+{"code": "1F23.0", "alias": "oral candidiasis", "src": "manual"}
+{"code": "1F28", "alias": "tinea", "src": "manual"}
+{"code": "1F28", "alias": "ringworm", "src": "manual"}
+{"code": "1F28", "alias": "dermatophytosis", "src": "manual"}
+{"code": "1F28", "alias": "dermatophyte infection", "src": "manual"}
+{"code": "1F28.0", "alias": "tinea capitis", "src": "manual"}
+{"code": "1F28.0", "alias": "ringworm of scalp", "src": "manual"}
+{"code": "1F28.0", "alias": "scalp ringworm", "src": "manual"}
+{"code": "1D80", "alias": "mumps", "src": "manual"}
+{"code": "1D80", "alias": "epidemic parotitis", "src": "manual"}
+{"code": "1A36", "alias": "amoebiasis", "src": "manual"}
+{"code": "1A36", "alias": "amebiasis", "src": "manual"}
+{"code": "1A36", "alias": "Entamoeba histolytica infection", "src": "manual"}
+{"code": "1B95", "alias": "undulant fever", "src": "manual"}
+{"code": "1B95", "alias": "Malta fever", "src": "manual"}
+{"code": "1B95", "alias": "brucella infection", "src": "manual"}
+{"code": "1A40", "alias": "gastroenteritis", "src": "manual"}
+{"code": "1A40", "alias": "acute gastroenteritis", "src": "manual"}
+{"code": "1A40", "alias": "AGE", "src": "manual"}
+{"code": "1A40", "alias": "stomach bug", "src": "manual"}
+{"code": "1A40", "alias": "stomach flu", "src": "manual"}
+{"code": "1A40", "alias": "infectious diarrhoea", "src": "manual"}
+{"code": "1F03", "alias": "measles", "src": "manual"}
+{"code": "1F03", "alias": "rubeola", "src": "manual"}
+{"code": "1F02", "alias": "rubella", "src": "manual"}
+{"code": "1F02", "alias": "German measles", "src": "manual"}
+{"code": "1G04", "alias": "scabies", "src": "manual"}
+{"code": "1G04", "alias": "itch mite", "src": "manual"}
+{"code": "1G04", "alias": "Sarcoptes scabiei", "src": "manual"}
+{"code": "1B72", "alias": "impetigo", "src": "manual"}
+{"code": "1A92", "alias": "trichomoniasis", "src": "manual"}
+{"code": "1A92", "alias": "Trichomonas vaginalis infection", "src": "manual"}
+{"code": "CA40", "alias": "pneumonia", "src": "manual"}
+{"code": "CA40", "alias": "CAP", "src": "manual"}
+{"code": "CA40", "alias": "community-acquired pneumonia", "src": "manual"}
+{"code": "CA40", "alias": "chest infection", "src": "manual"}
+{"code": "CA40", "alias": "LRTI", "src": "manual"}
+{"code": "CA40", "alias": "lower respiratory tract infection", "src": "manual"}
+{"code": "CA40", "alias": "bronchopneumonia", "src": "manual"}
+{"code": "CA42", "alias": "acute bronchitis", "src": "manual"}
+{"code": "CA42", "alias": "bronchitis", "src": "manual"}
+{"code": "CA42", "alias": "chest cold", "src": "manual"}
+{"code": "CA42", "alias": "tracheobronchitis", "src": "manual"}
+{"code": "CA22", "alias": "COPD", "src": "manual"}
+{"code": "CA22", "alias": "chronic obstructive pulmonary disease", "src": "manual"}
+{"code": "CA22", "alias": "chronic obstructive airway disease", "src": "manual"}
+{"code": "CA22", "alias": "emphysema", "src": "manual"}
+{"code": "CA07", "alias": "URTI", "src": "manual"}
+{"code": "CA07", "alias": "upper respiratory tract infection", "src": "manual"}
+{"code": "CA07", "alias": "upper respiratory infection", "src": "manual"}
+{"code": "CA07", "alias": "URI", "src": "manual"}
+{"code": "CA07", "alias": "flu-like illness", "src": "manual"}
+{"code": "CA07.0", "alias": "viral URTI", "src": "manual"}
+{"code": "CA07.0", "alias": "viral upper respiratory infection", "src": "manual"}
+{"code": "CA00", "alias": "common cold", "src": "manual"}
+{"code": "CA00", "alias": "acute nasopharyngitis", "src": "manual"}
+{"code": "CA00", "alias": "runny nose", "src": "manual"}
+{"code": "CA00", "alias": "coryza", "src": "manual"}
+{"code": "CA00", "alias": "head cold", "src": "manual"}
+{"code": "CA03", "alias": "tonsillitis", "src": "manual"}
+{"code": "CA03", "alias": "acute tonsillitis", "src": "manual"}
+{"code": "CA03", "alias": "strep throat", "src": "manual"}
+{"code": "CA03", "alias": "tonsillar infection", "src": "manual"}
+{"code": "CA02", "alias": "pharyngitis", "src": "manual"}
+{"code": "CA02", "alias": "acute pharyngitis", "src": "manual"}
+{"code": "CA02", "alias": "sore throat", "src": "manual"}
+{"code": "CA01", "alias": "sinusitis", "src": "manual"}
+{"code": "CA01", "alias": "acute sinusitis", "src": "manual"}
+{"code": "CA01", "alias": "rhinosinusitis", "src": "manual"}
+{"code": "CA01", "alias": "sinus infection", "src": "manual"}
+{"code": "CA05.0", "alias": "laryngitis", "src": "manual"}
+{"code": "CA05.0", "alias": "acute laryngitis", "src": "manual"}
+{"code": "CA41", "alias": "bronchiolitis", "src": "manual"}
+{"code": "CA08.0", "alias": "allergic rhinitis", "src": "manual"}
+{"code": "CA08.0", "alias": "hay fever", "src": "manual"}
+{"code": "CA08.0", "alias": "nasal allergy", "src": "manual"}
+{"code": "CA08.0", "alias": "seasonal rhinitis", "src": "manual"}
+{"code": "AB00", "alias": "acute otitis media", "src": "manual"}
+{"code": "AB00", "alias": "AOM", "src": "manual"}
+{"code": "AB00", "alias": "ear infection", "src": "manual"}
+{"code": "AB0Z", "alias": "otitis media", "src": "manual"}
+{"code": "9A60", "alias": "conjunctivitis", "src": "manual"}
+{"code": "9A60", "alias": "pink eye", "src": "manual"}
+{"code": "9A60", "alias": "eye infection", "src": "manual"}
+{"code": "9A60.02", "alias": "allergic conjunctivitis", "src": "manual"}
+{"code": "9D00.0", "alias": "myopia", "src": "manual"}
+{"code": "9D00.0", "alias": "short sight", "src": "manual"}
+{"code": "9D00.1", "alias": "hypermetropia", "src": "manual"}
+{"code": "9D00.1", "alias": "long sight", "src": "manual"}
+{"code": "9D00.1", "alias": "hyperopia", "src": "manual"}
+{"code": "9B10", "alias": "cataract", "src": "manual"}
+{"code": "9C61", "alias": "glaucoma", "src": "manual"}
+{"code": "GC08", "alias": "UTI", "src": "manual"}
+{"code": "GC08", "alias": "urinary tract infection", "src": "manual"}
+{"code": "GC08", "alias": "urine infection", "src": "manual"}
+{"code": "GC08", "alias": "bladder infection", "src": "manual"}
+{"code": "GB51", "alias": "pyelonephritis", "src": "manual"}
+{"code": "GB51", "alias": "acute pyelonephritis", "src": "manual"}
+{"code": "GB51", "alias": "kidney infection", "src": "manual"}
+{"code": "GA05", "alias": "PID", "src": "manual"}
+{"code": "GA05", "alias": "pelvic inflammatory disease", "src": "manual"}
+{"code": "GA05", "alias": "pelvic infection", "src": "manual"}
+{"code": "GA02", "alias": "vaginitis", "src": "manual"}
+{"code": "GA02", "alias": "vaginal infection", "src": "manual"}
+{"code": "GA02", "alias": "vulvovaginitis", "src": "manual"}
+{"code": "GA04", "alias": "cervicitis", "src": "manual"}
+{"code": "GA90", "alias": "BPH", "src": "manual"}
+{"code": "GA90", "alias": "benign prostatic hyperplasia", "src": "manual"}
+{"code": "GA90", "alias": "enlarged prostate", "src": "manual"}
+{"code": "GA90", "alias": "prostatism", "src": "manual"}
+{"code": "GA34.3", "alias": "dysmenorrhoea", "src": "manual"}
+{"code": "GA34.3", "alias": "dysmenorrhea", "src": "manual"}
+{"code": "GA34.3", "alias": "painful periods", "src": "manual"}
+{"code": "GA34.3", "alias": "period pain", "src": "manual"}
+{"code": "GA34.3", "alias": "menstrual cramps", "src": "manual"}
+{"code": "GA34.3", "alias": "painful menses", "src": "manual"}
+{"code": "JA62.1", "alias": "cystitis in pregnancy", "src": "manual"}
+{"code": "JA62.1", "alias": "UTI in pregnancy", "src": "manual"}
+{"code": "JA62.1", "alias": "urinary tract infection in pregnancy", "src": "manual"}
+{"code": "DA42", "alias": "gastritis", "src": "manual"}
+{"code": "DA22", "alias": "GORD", "src": "manual"}
+{"code": "DA22", "alias": "GERD", "src": "manual"}
+{"code": "DA22", "alias": "gastro-oesophageal reflux", "src": "manual"}
+{"code": "DA22", "alias": "gastroesophageal reflux", "src": "manual"}
+{"code": "DA22", "alias": "acid reflux", "src": "manual"}
+{"code": "DA22", "alias": "reflux disease", "src": "manual"}
+{"code": "DA61", "alias": "peptic ulcer", "src": "manual"}
+{"code": "DA61", "alias": "peptic ulcer disease", "src": "manual"}
+{"code": "DA61", "alias": "PUD", "src": "manual"}
+{"code": "DA60", "alias": "gastric ulcer", "src": "manual"}
+{"code": "DA60", "alias": "stomach ulcer", "src": "manual"}
+{"code": "DA63", "alias": "duodenal ulcer", "src": "manual"}
+{"code": "DB60", "alias": "haemorrhoids", "src": "manual"}
+{"code": "DB60", "alias": "hemorrhoids", "src": "manual"}
+{"code": "DB60", "alias": "piles", "src": "manual"}
+{"code": "DB10", "alias": "appendicitis", "src": "manual"}
+{"code": "DD91.1", "alias": "functional constipation", "src": "manual"}
+{"code": "DD91.1", "alias": "constipation", "src": "manual"}
+{"code": "DD91.1", "alias": "constipated", "src": "manual"}
+{"code": "DD91.0", "alias": "IBS", "src": "manual"}
+{"code": "DD91.0", "alias": "irritable bowel syndrome", "src": "manual"}
+{"code": "DA09.60", "alias": "dental abscess", "src": "manual"}
+{"code": "DA09.60", "alias": "tooth abscess", "src": "manual"}
+{"code": "DA09.60", "alias": "periapical abscess", "src": "manual"}
+{"code": "DA09.60", "alias": "tooth infection", "src": "manual"}
+{"code": "DA09.60", "alias": "dental infection", "src": "manual"}
+{"code": "DA08.0", "alias": "dental caries", "src": "manual"}
+{"code": "DA08.0", "alias": "tooth decay", "src": "manual"}
+{"code": "DA08.0", "alias": "dental cavity", "src": "manual"}
+{"code": "5A11", "alias": "T2DM", "src": "manual"}
+{"code": "5A11", "alias": "type 2 diabetes", "src": "manual"}
+{"code": "5A11", "alias": "DM2", "src": "manual"}
+{"code": "5A11", "alias": "NIDDM", "src": "manual"}
+{"code": "5A11", "alias": "type II diabetes", "src": "manual"}
+{"code": "5A11", "alias": "T2D", "src": "manual"}
+{"code": "5A10", "alias": "T1DM", "src": "manual"}
+{"code": "5A10", "alias": "type 1 diabetes", "src": "manual"}
+{"code": "5A10", "alias": "IDDM", "src": "manual"}
+{"code": "5A10", "alias": "type I diabetes", "src": "manual"}
+{"code": "5A10", "alias": "T1D", "src": "manual"}
+{"code": "5A14", "alias": "diabetes mellitus", "src": "manual"}
+{"code": "5A14", "alias": "diabetes", "src": "manual"}
+{"code": "5A40", "alias": "prediabetes", "src": "manual"}
+{"code": "5A40", "alias": "pre-diabetes", "src": "manual"}
+{"code": "5A40", "alias": "borderline diabetes", "src": "manual"}
+{"code": "5A40", "alias": "impaired fasting glucose", "src": "manual"}
+{"code": "5A40", "alias": "impaired glucose tolerance", "src": "manual"}
+{"code": "5A21", "alias": "hypoglycaemia in diabetes", "src": "manual"}
+{"code": "5A21", "alias": "hypoglycemia in diabetes", "src": "manual"}
+{"code": "5A21", "alias": "diabetic hypo", "src": "manual"}
+{"code": "5A41", "alias": "hypoglycaemia", "src": "manual"}
+{"code": "5A41", "alias": "hypoglycemia", "src": "manual"}
+{"code": "5A41", "alias": "low blood sugar", "src": "manual"}
+{"code": "5A41", "alias": "hypo", "src": "manual"}
+{"code": "5A41", "alias": "hypoglycaemic episode", "src": "manual"}
+{"code": "5A02", "alias": "hyperthyroidism", "src": "manual"}
+{"code": "5A02", "alias": "thyrotoxicosis", "src": "manual"}
+{"code": "5A02", "alias": "overactive thyroid", "src": "manual"}
+{"code": "5A02", "alias": "toxic goitre", "src": "manual"}
+{"code": "5A02.0", "alias": "Graves disease", "src": "manual"}
+{"code": "5A02.0", "alias": "Graves' disease", "src": "manual"}
+{"code": "5A02.0", "alias": "diffuse toxic goitre", "src": "manual"}
+{"code": "5A00", "alias": "hypothyroidism", "src": "manual"}
+{"code": "5A00", "alias": "underactive thyroid", "src": "manual"}
+{"code": "5A00", "alias": "myxoedema", "src": "manual"}
+{"code": "3A00", "alias": "iron deficiency anaemia", "src": "manual"}
+{"code": "3A00", "alias": "iron deficiency anemia", "src": "manual"}
+{"code": "3A00", "alias": "Fe deficiency", "src": "manual"}
+{"code": "3A00", "alias": "IDA", "src": "manual"}
+{"code": "JB64.0", "alias": "anaemia in pregnancy", "src": "manual"}
+{"code": "JB64.0", "alias": "anaemia complicating pregnancy", "src": "manual"}
+{"code": "JB64.0", "alias": "low Hb in pregnancy", "src": "manual"}
+{"code": "5B52", "alias": "SAM", "src": "manual"}
+{"code": "5B52", "alias": "severe acute malnutrition", "src": "manual"}
+{"code": "5B52", "alias": "severe malnutrition", "src": "manual"}
+{"code": "5B52", "alias": "kwashiorkor", "src": "manual"}
+{"code": "5B52", "alias": "marasmus", "src": "manual"}
+{"code": "5B50", "alias": "underweight", "src": "manual"}
+{"code": "5B50", "alias": "failure to thrive", "src": "manual"}
+{"code": "5B50", "alias": "poor weight gain", "src": "manual"}
+{"code": "5B80", "alias": "overweight", "src": "manual"}
+{"code": "5B81", "alias": "obesity", "src": "manual"}
+{"code": "5B81", "alias": "obese", "src": "manual"}
+{"code": "BA00", "alias": "hypertension", "src": "manual"}
+{"code": "BA00", "alias": "HTN", "src": "manual"}
+{"code": "BA00", "alias": "high blood pressure", "src": "manual"}
+{"code": "BA00", "alias": "HBP", "src": "manual"}
+{"code": "BA00", "alias": "elevated blood pressure", "src": "manual"}
+{"code": "BA00", "alias": "hypertensive", "src": "manual"}
+{"code": "BA40", "alias": "angina pectoris", "src": "manual"}
+{"code": "BA40", "alias": "angina", "src": "manual"}
+{"code": "BA40.1", "alias": "stable angina", "src": "manual"}
+{"code": "BA40.1", "alias": "exertional angina", "src": "manual"}
+{"code": "BC81.3", "alias": "atrial fibrillation", "src": "manual"}
+{"code": "BC81.3", "alias": "AF", "src": "manual"}
+{"code": "BC81.3", "alias": "AFib", "src": "manual"}
+{"code": "BC81.3", "alias": "A-fib", "src": "manual"}
+{"code": "BD10", "alias": "heart failure", "src": "manual"}
+{"code": "BD10", "alias": "CHF", "src": "manual"}
+{"code": "BD10", "alias": "congestive heart failure", "src": "manual"}
+{"code": "BD10", "alias": "CCF", "src": "manual"}
+{"code": "BD10", "alias": "cardiac failure", "src": "manual"}
+{"code": "BD71", "alias": "DVT", "src": "manual"}
+{"code": "BD71", "alias": "deep vein thrombosis", "src": "manual"}
+{"code": "BD71", "alias": "deep venous thrombosis", "src": "manual"}
+{"code": "FA01", "alias": "osteoarthritis of knee", "src": "manual"}
+{"code": "FA01", "alias": "knee osteoarthritis", "src": "manual"}
+{"code": "FA01", "alias": "OA knees", "src": "manual"}
+{"code": "FA01", "alias": "knee OA", "src": "manual"}
+{"code": "FA01", "alias": "gonarthrosis", "src": "manual"}
+{"code": "FA00", "alias": "osteoarthritis of hip", "src": "manual"}
+{"code": "FA00", "alias": "hip osteoarthritis", "src": "manual"}
+{"code": "FA00", "alias": "hip OA", "src": "manual"}
+{"code": "FA25", "alias": "gout", "src": "manual"}
+{"code": "FA25", "alias": "gouty arthritis", "src": "manual"}
+{"code": "FA25", "alias": "podagra", "src": "manual"}
+{"code": "FA25", "alias": "gout attack", "src": "manual"}
+{"code": "FB53.0", "alias": "frozen shoulder", "src": "manual"}
+{"code": "FB53.0", "alias": "adhesive capsulitis", "src": "manual"}
+{"code": "EK00", "alias": "contact dermatitis", "src": "manual"}
+{"code": "EK00", "alias": "allergic contact dermatitis", "src": "manual"}
+{"code": "EK00", "alias": "contact allergy", "src": "manual"}
+{"code": "EK00.6", "alias": "nickel allergy", "src": "manual"}
+{"code": "EK00.6", "alias": "nickel dermatitis", "src": "manual"}
+{"code": "EK00.6", "alias": "metal allergy", "src": "manual"}
+{"code": "ED80", "alias": "acne", "src": "manual"}
+{"code": "ED80", "alias": "acne vulgaris", "src": "manual"}
+{"code": "ED80", "alias": "pimples", "src": "manual"}
+{"code": "EB00.0", "alias": "acute urticaria", "src": "manual"}
+{"code": "EB00.0", "alias": "urticaria", "src": "manual"}
+{"code": "EB00.0", "alias": "hives", "src": "manual"}
+{"code": "EB00.0", "alias": "nettle rash", "src": "manual"}
+{"code": "4A84", "alias": "anaphylaxis", "src": "manual"}
+{"code": "4A84", "alias": "anaphylactic reaction", "src": "manual"}
+{"code": "4A84", "alias": "anaphylactic shock", "src": "manual"}
+{"code": "4A84", "alias": "severe allergic reaction", "src": "manual"}
+{"code": "BD90", "alias": "lymphadenitis", "src": "manual"}
+{"code": "BD90", "alias": "lymph node infection", "src": "manual"}
+{"code": "BD90", "alias": "infected lymph node", "src": "manual"}
+{"code": "BD90.0", "alias": "acute lymphadenitis", "src": "manual"}
+{"code": "MG26", "alias": "fever of unknown origin", "src": "manual"}
+{"code": "MG26", "alias": "PUO", "src": "manual"}
+{"code": "MG26", "alias": "pyrexia of unknown origin", "src": "manual"}
+{"code": "MG26", "alias": "fever", "src": "manual"}
+{"code": "MG26", "alias": "febrile illness", "src": "manual"}
+{"code": "MG26", "alias": "pyrexia", "src": "manual"}
+{"code": "MD30.Z", "alias": "chest pain", "src": "manual"}
+{"code": "MB4D", "alias": "headache", "src": "manual"}
+{"code": "ME84.2", "alias": "low back pain", "src": "manual"}
+{"code": "ME84.2", "alias": "back pain", "src": "manual"}
+{"code": "ME84.2", "alias": "lumbago", "src": "manual"}
+{"code": "MB48.0", "alias": "vertigo", "src": "manual"}
+{"code": "MG45", "alias": "syncope", "src": "manual"}
+{"code": "MG45", "alias": "fainting", "src": "manual"}
+{"code": "MG45", "alias": "collapse", "src": "manual"}
+{"code": "MG45", "alias": "blackout", "src": "manual"}
+{"code": "7A0Z", "alias": "insomnia", "src": "manual"}
+{"code": "7A0Z", "alias": "sleeplessness", "src": "manual"}
+{"code": "7A0Z", "alias": "poor sleep", "src": "manual"}
+{"code": "MG22", "alias": "fatigue", "src": "manual"}
+{"code": "MG22", "alias": "tiredness", "src": "manual"}
+{"code": "6B00", "alias": "generalised anxiety disorder", "src": "manual"}
+{"code": "6B00", "alias": "GAD", "src": "manual"}
+{"code": "6B00", "alias": "anxiety disorder", "src": "manual"}
+{"code": "6B00", "alias": "anxiety", "src": "manual"}
+{"code": "6A70", "alias": "depression", "src": "manual"}
+{"code": "6A70", "alias": "depressive disorder", "src": "manual"}
+{"code": "6A70", "alias": "depressive episode", "src": "manual"}
+{"code": "6A70", "alias": "major depression", "src": "manual"}
+{"code": "EA90", "alias": "psoriasis", "src": "manual"}
+{"code": "EA80", "alias": "atopic eczema", "src": "manual"}
+{"code": "EA80", "alias": "atopic dermatitis", "src": "manual"}
+{"code": "EA80", "alias": "eczema", "src": "manual"}
+{"code": "JA40.0", "alias": "threatened miscarriage", "src": "manual"}
+{"code": "JA40.0", "alias": "threatened abortion", "src": "manual"}
+{"code": "JA24", "alias": "pre-eclampsia", "src": "manual"}
+{"code": "JA24", "alias": "preeclampsia", "src": "manual"}
+{"code": "JA24", "alias": "PET", "src": "manual"}
+{"code": "JA24", "alias": "toxaemia of pregnancy", "src": "manual"}
+{"code": "JA63.2", "alias": "gestational diabetes", "src": "manual"}
+{"code": "JA63.2", "alias": "GDM", "src": "manual"}
+{"code": "JA63.2", "alias": "diabetes in pregnancy", "src": "manual"}
+{"code": "QA42", "alias": "ANC", "src": "manual"}
+{"code": "QA42", "alias": "antenatal care", "src": "manual"}
+{"code": "QA42", "alias": "normal pregnancy", "src": "manual"}
+{"code": "QA42", "alias": "prenatal care", "src": "manual"}
+{"code": "QA42", "alias": "antenatal", "src": "manual"}
+{"code": "EK00.6", "alias": "nickel", "src": "manual"}
+{"code": "EK00.6", "alias": "metal", "src": "manual"}
+{"code": "5A00.2", "alias": "primary hypothyroidism", "src": "manual"}
+{"code": "5A00.2", "alias": "acquired hypothyroidism", "src": "manual"}
+{"code": "BD71.4", "alias": "leg DVT", "src": "manual"}
+{"code": "BD71.4", "alias": "lower limb DVT", "src": "manual"}
+{"code": "BD71.4", "alias": "DVT leg", "src": "manual"}
+{"code": "BD71.4", "alias": "calf DVT", "src": "manual"}
+{"code": "BD71.4", "alias": "popliteal vein thrombosis", "src": "manual"}
+{"code": "BD71.4", "alias": "femoral vein thrombosis", "src": "manual"}
+{"code": "BD71.4", "alias": "leg clot", "src": "manual"}
+{"code": "BD71.4", "alias": "leg thrombosis", "src": "manual"}
+{"code": "4A84.0", "alias": "food anaphylaxis", "src": "manual"}
+{"code": "4A84.0", "alias": "anaphylaxis to food", "src": "manual"}
+{"code": "4A84.0", "alias": "food-induced anaphylaxis", "src": "manual"}
+{"code": "4A84.0", "alias": "peanut", "src": "manual"}
+{"code": "4A84.0", "alias": "nut allergy", "src": "manual"}
+{"code": "4A84.0", "alias": "food allergy", "src": "manual"}

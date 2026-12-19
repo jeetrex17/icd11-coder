@@ -1,0 +1,10 @@
+{
+  "source": "WHO ICD-11 MMS 2026-01 release files, https://icdcdn.who.int/static/releasefiles/2026-01/",
+  "files": [
+    "print-ICD-11-MMS-en.zip",
+    "SimpleTabulation-ICD-11-MMS-en.zip"
+  ],
+  "license": "CC BY-ND 3.0 IGO; terms copied verbatim",
+  "print_text_sha256": "696a03498041c763452e029f48a70c1b60c70dd8c8664efd035d52c98ad9b9a3",
+  "tabulation_sha256": "91b6e19048918b0f5cfb5ff56b16262c96e6e301214018f707d84dd6c775e93b"
+}

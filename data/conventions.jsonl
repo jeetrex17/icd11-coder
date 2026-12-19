@@ -1,0 +1,60 @@
+{"note": "dev-001", "phrase": "Uncomplicated falciparum malaria", "code": "1F40.Z"}
+{"note": "dev-002", "phrase": "viral URTI, malaria excluded", "code": "CA07.0"}
+{"note": "dev-003", "phrase": "asthma attack, moderate", "code": "CA23.30"}
+{"note": "dev-004", "phrase": "Enteric fever - typhoid, culture confirmed", "code": "1A07.Z"}
+{"note": "dev-005", "phrase": "vaginal thrush", "code": "1F23.10"}
+{"note": "dev-006", "phrase": "chickenpox, uncomplicated", "code": "1E90.0"}
+{"note": "dev-007", "phrase": "Community-acquired pneumonia, R lower zone", "code": "CA40.Z"}
+{"note": "dev-008", "phrase": "jiggers", "code": "1G05"}
+{"note": "dev-009", "phrase": "Bacteriologically confirmed pulmonary TB, drug-susceptible", "code": "1B10.0"}
+{"note": "dev-010", "phrase": "acute tonsillitis", "code": "CA03.Z"}
+{"note": "dev-011", "phrase": "HIV, WHO clinical stage 1, virally suppressed", "code": "1C62.0"}
+{"note": "dev-012", "phrase": "urinary bilharzia", "code": "1F86.0"}
+{"note": "dev-013", "phrase": "Acute exacerbation of COPD", "code": "CA22.0"}
+{"note": "dev-014", "phrase": "infectious gastroenteritis, probably viral", "code": "1A40.Z"}
+{"note": "dev-015", "phrase": "tinea capitis", "code": "1F28.0"}
+{"note": "dev-016", "phrase": "Brucellosis", "code": "1B95"}
+{"note": "dev-017", "phrase": "acute sinusitis, likely bacterial", "code": "CA01"}
+{"note": "dev-018", "phrase": "Amoebic dysentery", "code": "1A36.00"}
+{"note": "dev-019", "phrase": "mumps", "code": "1D80.0"}
+{"note": "dev-020", "phrase": "Acute bronchitis, likely post-viral", "code": "CA42.Z"}
+{"note": "dev-021", "phrase": "Gastritis", "code": "DA42.Z"}
+{"note": "dev-022", "phrase": "UTI", "code": "GC08.Z"}
+{"note": "dev-023", "phrase": "OA knees", "code": "FA01.Z"}
+{"note": "dev-024", "phrase": "Acute urticaria, trigger not identified", "code": "EB00.0"}
+{"note": "dev-025", "phrase": "primary dysmenorrhoea", "code": "GA34.3"}
+{"note": "dev-026", "phrase": "Dental (periapical) abscess with facial swelling", "code": "DA09.60"}
+{"note": "dev-027", "phrase": "acute pyelonephritis", "code": "GB51"}
+{"note": "dev-028", "phrase": "GORD (uncomplicated)", "code": "DA22.Z"}
+{"note": "dev-029", "phrase": "R plantar fasciitis", "code": "FB40.1"}
+{"note": "dev-030", "phrase": "Moderate papulopustular acne", "code": "ED80.2"}
+{"note": "dev-031", "phrase": "benign enlargement of the prostate", "code": "GA90"}
+{"note": "dev-032", "phrase": "Haemorrhoids (internal), grade not assessed", "code": "DB60.Z"}
+{"note": "dev-033", "phrase": "acute gout L great toe", "code": "FA25.2Z"}
+{"note": "dev-034", "phrase": "Acute PID", "code": "GA05.0"}
+{"note": "dev-035", "phrase": "peptic ulcer, stomach or duodenum not confirmed", "code": "DA61"}
+{"note": "dev-036", "phrase": "Allergic contact dermatitis - nickel", "code": "EK00.6"}
+{"note": "dev-037", "phrase": "UTI due to E. coli", "code": "GC08.0"}
+{"note": "dev-038", "phrase": "Functional constipation", "code": "DD91.1"}
+{"note": "dev-039", "phrase": "frozen shoulder R", "code": "FB53.0"}
+{"note": "dev-040", "phrase": "acute vaginitis", "code": "GA02.0"}
+{"note": "dev-041", "phrase": "T2DM, new dx", "code": "5A11"}
+{"note": "dev-042", "phrase": "HTN stage 2", "code": "BA00.0"}
+{"note": "dev-043", "phrase": "threatened miscarriage", "code": "JA40.0"}
+{"note": "dev-044", "phrase": "Low sugar episode 2' to sulphonylurea + missed meal", "code": "5A21.0"}
+{"note": "dev-045", "phrase": "Provoked L leg DVT", "code": "BD71.4"}
+{"note": "dev-046", "phrase": "anaemia in pregnancy ?Fe def", "code": "JB64.0"}
+{"note": "dev-047", "phrase": "Graves disease", "code": "5A02.0"}
+{"note": "dev-048", "phrase": "PET with severe features", "code": "JA24.1"}
+{"note": "dev-049", "phrase": "Anaphylaxis - peanut", "code": "4A84.0"}
+{"note": "dev-050", "phrase": "new AF", "code": "BC81.3Z"}
+{"note": "dev-051", "phrase": "SAM, uncomplicated (oedema +, MUAC <11.5)", "code": "5B52"}
+{"note": "dev-052", "phrase": "heart failure is congested again", "code": "BD10"}
+{"note": "dev-053", "phrase": "single intrauterine pregnancy 12/40, primigravida, low risk", "code": "QA42.0"}
+{"note": "dev-054", "phrase": "prediabetes - raised fasting sugar", "code": "5A40.0"}
+{"note": "dev-055", "phrase": "Exertional angina, stable pattern", "code": "BA40.1"}
+{"note": "dev-056", "phrase": "diabetes that has come with the pregnancy", "code": "JA63.2"}
+{"note": "dev-057", "phrase": "Primary hypothyroidism, adult onset", "code": "5A00.2Z"}
+{"note": "dev-058", "phrase": "acute R cervical lymph node infection", "code": "BD90.0"}
+{"note": "dev-059", "phrase": "Cystitis in pregnancy", "code": "JA62.1"}
+{"note": "dev-060", "phrase": "BMI about 34, obesity range", "code": "5B81.01"}

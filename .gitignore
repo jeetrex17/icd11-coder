@@ -1,0 +1,18 @@
+# Secrets: never commit. Read at run time for the model-backed path.
+.env
+
+# Provided pack archive; its contents are committed under public/ instead.
+SugenEngTest.tgz
+
+# docker compose mounts for the graded run
+in/
+out/
+
+# Local run artefacts
+runs/
+*.bundle
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

@@ -1,0 +1,25 @@
+[project]
+name = "icdcoder"
+version = "0.1.0"
+description = "Proposes ICD-11 codes for outpatient consult notes (Sugen engineering take-home)"
+requires-python = ">=3.12"
+dependencies = []
+
+# The runtime is standard-library only on purpose: `docker compose build` then
+# needs nothing from PyPI. Development tooling goes in the optional group.
+
+[project.optional-dependencies]
+dev = []
+
+[project.scripts]
+icdcoder = "icdcoder.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
