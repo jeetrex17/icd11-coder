@@ -1,0 +1,495 @@
+{
+ "held-000": {
+  "action": "set",
+  "gold": [
+   "DA41.0Z",
+   "DA41.0Y"
+  ],
+  "from": "DA41.0Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (DA41.0Z) is right; but the note says in words that the condition is specified but not named, so DA41.0Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-004": {
+  "action": "set",
+  "gold": [
+   "CA4Z",
+   "CA4Y"
+  ],
+  "from": "CA4Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (CA4Z) is right; but the note says in words that the condition is specified but not named, so CA4Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-014": {
+  "action": "set",
+  "gold": [
+   "5C70.Z",
+   "5C70.Y"
+  ],
+  "from": "5C70.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (5C70.Z) is right; but the note says in words that the condition is specified but not named, so 5C70.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-024": {
+  "action": "set",
+  "gold": [
+   "MA19.Z",
+   "MA19.Y"
+  ],
+  "from": "MA19.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (MA19.Z) is right; but the note says in words that the condition is specified but not named, so MA19.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-029": {
+  "action": "set",
+  "gold": [
+   "9D42.7Z",
+   "9D42.7Y"
+  ],
+  "from": "9D42.7Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (9D42.7Z) is right; but the note says in words that the condition is specified but not named, so 9D42.7Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-036": {
+  "action": "set",
+  "gold": [
+   "1F00.0Z",
+   "1F00.0Y"
+  ],
+  "from": "1F00.0Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (1F00.0Z) is right; but the note says in words that the condition is specified but not named, so 1F00.0Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-040": {
+  "action": "set",
+  "gold": [
+   "GA30.Z",
+   "GA30.Y"
+  ],
+  "from": "GA30.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (GA30.Z) is right; but the note says in words that the condition is specified but not named, so GA30.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-044": {
+  "action": "set",
+  "gold": [
+   "1A3Z",
+   "1A3Y"
+  ],
+  "from": "1A3Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (1A3Z) is right; but the note says in words that the condition is specified but not named, so 1A3Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-059": {
+  "action": "set",
+  "gold": [
+   "8A00.1Z",
+   "8A00.1Y"
+  ],
+  "from": "8A00.1Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (8A00.1Z) is right; but the note says in words that the condition is specified but not named, so 8A00.1Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-064": {
+  "action": "set",
+  "gold": [
+   "9C4Z",
+   "9C4Y"
+  ],
+  "from": "9C4Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (9C4Z) is right; but the note says in words that the condition is specified but not named, so 9C4Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-066": {
+  "action": "set",
+  "gold": [
+   "1C1H.Z",
+   "1C1H.Y"
+  ],
+  "from": "1C1H.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (1C1H.Z) is right; but the note says in words that the condition is specified but not named, so 1C1H.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-069": {
+  "action": "set",
+  "gold": [
+   "ME93.Z",
+   "ME93.Y"
+  ],
+  "from": "ME93.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (ME93.Z) is right; but the note says in words that the condition is specified but not named, so ME93.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-071": {
+  "action": "set",
+  "gold": [
+   "6C47.Z",
+   "6C47.Y"
+  ],
+  "from": "6C47.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (6C47.Z) is right; but the note says in words that the condition is specified but not named, so 6C47.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-075": {
+  "action": "set",
+  "gold": [
+   "LA5Z",
+   "LA5Y"
+  ],
+  "from": "LA5Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (LA5Z) is right; but the note says in words that the condition is specified but not named, so LA5Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-081": {
+  "action": "set",
+  "gold": [
+   "MA12",
+   "MA12.Y"
+  ],
+  "from": "MA12.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (MA12) is right; but the note says in words that the condition is specified but not named, so MA12.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-085": {
+  "action": "set",
+  "gold": [
+   "2A81.Z",
+   "2A81.Y"
+  ],
+  "from": "2A81.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (2A81.Z) is right; but the note says in words that the condition is specified but not named, so 2A81.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-089": {
+  "action": "drop",
+  "from": "EE7Y",
+  "note": "Written from an 'other specified' target whose family has no unspecified code at all (only EE7Y exists), so the note has no clearly most specific supported code. Dropped by JG."
+ },
+ "held-090": {
+  "action": "set",
+  "gold": [
+   "QA07.Z",
+   "QA07.Y"
+  ],
+  "from": "QA07.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (QA07.Z) is right; but the note says in words that the condition is specified but not named, so QA07.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-100": {
+  "action": "set",
+  "gold": [
+   "BC71.Z",
+   "BC71.Y"
+  ],
+  "from": "BC71.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (BC71.Z) is right; but the note says in words that the condition is specified but not named, so BC71.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-102": {
+  "action": "set",
+  "gold": [
+   "ME24",
+   "ME24.Y"
+  ],
+  "from": "ME24.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (ME24) is right; but the note says in words that the condition is specified but not named, so ME24.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-104": {
+  "action": "set",
+  "gold": [
+   "KA00.6Z",
+   "KA00.6Y"
+  ],
+  "from": "KA00.6Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (KA00.6Z) is right; but the note says in words that the condition is specified but not named, so KA00.6Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-108": {
+  "action": "set",
+  "gold": [
+   "2B63.Z",
+   "2B63.Y"
+  ],
+  "from": "2B63.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (2B63.Z) is right; but the note says in words that the condition is specified but not named, so 2B63.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-113": {
+  "action": "set",
+  "gold": [
+   "LD24.2Z",
+   "LD24.2Y"
+  ],
+  "from": "LD24.2Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (LD24.2Z) is right; but the note says in words that the condition is specified but not named, so LD24.2Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-115": {
+  "action": "set",
+  "gold": [
+   "LD27.0Z",
+   "LD27.0Y"
+  ],
+  "from": "LD27.0Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (LD27.0Z) is right; but the note says in words that the condition is specified but not named, so LD27.0Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-121": {
+  "action": "set",
+  "gold": [
+   "JB06.Z",
+   "JB06.Y"
+  ],
+  "from": "JB06.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (JB06.Z) is right; but the note says in words that the condition is specified but not named, so JB06.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-123": {
+  "action": "set",
+  "gold": [
+   "LA9Z",
+   "LA9Y"
+  ],
+  "from": "LA9Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (LA9Z) is right; but the note says in words that the condition is specified but not named, so LA9Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-124": {
+  "action": "set",
+  "gold": [
+   "2C53.Z",
+   "2C53.Y"
+  ],
+  "from": "2C53.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (2C53.Z) is right; but the note says in words that the condition is specified but not named, so 2C53.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-127": {
+  "action": "set",
+  "gold": [
+   "1C1B.Z",
+   "1C1B.Y"
+  ],
+  "from": "1C1B.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (1C1B.Z) is right; but the note says in words that the condition is specified but not named, so 1C1B.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-135": {
+  "action": "set",
+  "gold": [
+   "5A03.2Z",
+   "5A03.2Y"
+  ],
+  "from": "5A03.2Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (5A03.2Z) is right; but the note says in words that the condition is specified but not named, so 5A03.2Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-137": {
+  "action": "set",
+  "gold": [
+   "QA4Z",
+   "QA4Y"
+  ],
+  "from": "QA4Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (QA4Z) is right; but the note says in words that the condition is specified but not named, so QA4Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-142": {
+  "action": "set",
+  "gold": [
+   "5B81.Z",
+   "5B81.Y"
+  ],
+  "from": "5B81.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (5B81.Z) is right; but the note says in words that the condition is specified but not named, so 5B81.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-143": {
+  "action": "set",
+  "gold": [
+   "FB8Z",
+   "FB8Y"
+  ],
+  "from": "FB8Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (FB8Z) is right; but the note says in words that the condition is specified but not named, so FB8Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-157": {
+  "action": "drop",
+  "from": "MA0Y",
+  "note": "Written from an 'other specified' target whose family has no unspecified code at all (only EE7Y exists), so the note has no clearly most specific supported code. Dropped by JG."
+ },
+ "held-168": {
+  "action": "set",
+  "gold": [
+   "9A22.Z",
+   "9A22.Y"
+  ],
+  "from": "9A22.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (9A22.Z) is right; but the note says in words that the condition is specified but not named, so 9A22.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-170": {
+  "action": "drop",
+  "from": "ME6Y",
+  "note": "Written from an 'other specified' target whose family has no unspecified code at all (only EE7Y exists), so the note has no clearly most specific supported code. Dropped by JG."
+ },
+ "held-172": {
+  "action": "set",
+  "gold": [
+   "8D61.Z",
+   "8D61.Y"
+  ],
+  "from": "8D61.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (8D61.Z) is right; but the note says in words that the condition is specified but not named, so 8D61.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-181": {
+  "action": "set",
+  "gold": [
+   "DC50.0Z",
+   "DC50.0Y"
+  ],
+  "from": "DC50.0Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (DC50.0Z) is right; but the note says in words that the condition is specified but not named, so DC50.0Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-185": {
+  "action": "set",
+  "gold": [
+   "EK00.Z",
+   "EK00.Y"
+  ],
+  "from": "EK00.Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (EK00.Z) is right; but the note says in words that the condition is specified but not named, so EK00.Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-189": {
+  "action": "set",
+  "gold": [
+   "BC43.2Z",
+   "BC43.2Y"
+  ],
+  "from": "BC43.2Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (BC43.2Z) is right; but the note says in words that the condition is specified but not named, so BC43.2Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-194": {
+  "action": "set",
+  "gold": [
+   "BC7Z",
+   "BC7Y"
+  ],
+  "from": "BC7Y",
+  "note": "Written from an 'other specified' target. Under the brief's rule the note gives no detail its named siblings need, so the unspecified code (BC7Z) is right; but the note says in words that the condition is specified but not named, so BC7Y as written is also accepted. Verifier preferred the unspecified code; dual label ruled by JG."
+ },
+ "held-197": {
+  "action": "drop",
+  "from": "MC9Y",
+  "note": "Written from an 'other specified' target whose family has no unspecified code at all (only EE7Y exists), so the note has no clearly most specific supported code. Dropped by JG."
+ },
+ "held-141": {
+  "action": "keep",
+  "note": "Note names a specific imaging finding (bone marrow oedema in the calcaneus) with no code of its own, so ME92.Y stands. Ruled by JG."
+ },
+ "held-151": {
+  "action": "keep",
+  "note": "Note states the osteoarthritis is secondary but not the cause: FA01.2 (other secondary) is more specific than FA01.Z, which means unspecified whether primary or secondary. Verifier preferred FA01.Z; overruled by JG."
+ },
+ "held-094": {
+  "action": "keep",
+  "note": "Residual leaf ('not elsewhere classified'); no sibling detail to state. Keep."
+ },
+ "held-183": {
+  "action": "keep",
+  "note": "Residual leaf ('other or unspecified'); no sibling detail to state. Keep."
+ },
+ "held-163": {
+  "action": "drop",
+  "note": "Admission for hepatic encephalopathy on alcoholic cirrhosis: two competing main problems, label debatable. Dropped by JG."
+ },
+ "held-203": {
+  "action": "drop",
+  "note": "Category-level target whose title starts 'Certain specified ...': the title itself promises a named specific disorder, and the note says the type is not established. The verifier preferred the parent; the label is debatable, so the note is dropped. Ruled by JG."
+ },
+ "held-206": {
+  "action": "drop",
+  "note": "Category-level target whose title starts 'Certain specified ...': the title itself promises a named specific disorder, and the note says the type is not established. The verifier preferred the parent; the label is debatable, so the note is dropped. Ruled by JG."
+ },
+ "held-211": {
+  "action": "drop",
+  "note": "Category-level target whose title starts 'Certain specified ...': the title itself promises a named specific disorder, and the note says the type is not established. The verifier preferred the parent; the label is debatable, so the note is dropped. Ruled by JG."
+ },
+ "held-213": {
+  "action": "drop",
+  "note": "Category-level target whose title starts 'Certain specified ...': the title itself promises a named specific disorder, and the note says the type is not established. The verifier preferred the parent; the label is debatable, so the note is dropped. Ruled by JG."
+ },
+ "held-218": {
+  "action": "drop",
+  "note": "Category-level target whose title starts 'Certain specified ...': the title itself promises a named specific disorder, and the note says the type is not established. The verifier preferred the parent; the label is debatable, so the note is dropped. Ruled by JG."
+ },
+ "held-224": {
+  "action": "drop",
+  "note": "Category-level target whose title starts 'Certain specified ...': the title itself promises a named specific disorder, and the note says the type is not established. The verifier preferred the parent; the label is debatable, so the note is dropped. Ruled by JG."
+ },
+ "held-226": {
+  "action": "drop",
+  "note": "Category-level target whose title starts 'Certain specified ...': the title itself promises a named specific disorder, and the note says the type is not established. The verifier preferred the parent; the label is debatable, so the note is dropped. Ruled by JG."
+ },
+ "held-200": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-201": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-202": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-204": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-205": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-207": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-208": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-209": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-210": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-212": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-214": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-215": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-216": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-217": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-219": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-220": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-221": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-222": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-223": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-225": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-227": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-228": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ },
+ "held-229": {
+  "action": "keep",
+  "note": "Category-level target (no unspecified child exists; the category itself is the most specific code a note without detail supports). Verifier agreed with the label. Ruled by JG."
+ }
+}
