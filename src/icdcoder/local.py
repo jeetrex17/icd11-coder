@@ -18,6 +18,9 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
 from .index import CodeIndex, Hit
+from .languages import expand_diagnosis
+from .verification import verify
+from .qualifiers import refine
 from .mms import MMS
 from .patient import DIABETES_CONTEXT, Patient, blood_pressure, fit, read_patient
 from .rerank import rerank
@@ -284,7 +287,7 @@ class LocalCoder:
             head = [u for u in out[:PROMOTE_AT] if any(u is f for f in front)]  # already at the top: stays there
             front = [f for f in front if all(f is not h for h in head)]
             lead = [u for u in out[:PROMOTE_AT] if all(u is not f for f in front)]
-            out = lead + front + [u for u in rest if all(u is not l for l in lead)]
+            out = lead + front + [u for u in rest if all(u is not item for item in lead)]
         residual = self.mms.residual_twin(out[0].best) if out and self.mms.is_unspecified(out[0].best) else []
         return Analysis(nt, patient, hits, out, added, residual)
 
@@ -320,7 +323,9 @@ class LocalCoder:
         return us[:limit] if limit else us
 
     def predict(self, note: str, extra: Iterable[str] = ()) -> list[str]:
-        return self.predict_analysis(self.analyse(note, extra))
+        text = expand_diagnosis(note)
+        choices = verify(text, self.predict_analysis(self.analyse(text, extra)), self)
+        return refine(text, choices, self.mms)
 
     def predict_analysis(self, analysis: Analysis) -> list[str]:
         return rerank(analysis, self.index) or [self.fallback]

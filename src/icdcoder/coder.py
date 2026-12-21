@@ -18,6 +18,7 @@ from .candidates import selection_outline
 from .llm import Client, LLMError, Model
 from .local import LocalCoder
 from .mms import MMS
+from .patient import read_patient
 from .prompts import CODE_SYSTEM, CODE_USER, EXTRACT_SYSTEM, EXTRACT_USER, fill, json_object, strings
 
 # Errors that mean "this model or this key will not work for anyone", so the
@@ -159,14 +160,13 @@ class Coder:
 
     def decide(self, text: str, exclude: str | None = None) -> Decision:
         t0 = time.monotonic()
+        if not self.online:
+            return Decision(self.local.predict(text), "local", read_patient(text).describe() or "not stated")
         an = self.local.analyse(text)
         an0 = an  # the note's own reading, before any model phrases are added
         if not text.strip():
             return Decision([self.local.fallback], "local", why="empty input")
-        local = self.local.predict_analysis(an)
         who = an.patient.describe() or "not stated"
-        if not self.online:
-            return Decision(local, "local", who)
 
         cost = 0.0
         extra: list[str] = []
@@ -193,7 +193,6 @@ class Coder:
             sem = self.semantic_codes(strings(obj.get("diagnosis"), 3) if extra else [])
             if extra or add or sem:
                 an = self.local.analyse(text, extra=extra, add=add, promote=sem)
-                local = self.local.predict_analysis(an) if an.units else local
 
         cand = selection_outline(self.mms, an, sem, self.max_codes)
         prompt = fill(CODE_USER, patient=who, text=text, outline=cand, conventions=self.convention_lines(exclude))
@@ -212,7 +211,7 @@ class Coder:
         except (LLMError, ValueError) as e:
             if isinstance(e, LLMError) and e.kind in FATAL:
                 raise
-            return Decision(local, "local", who, why=f"model path failed: {e}", cost=cost, seconds=time.monotonic() - t0, ok=False)
+            return Decision(self.local.predict(text), "local", who, why=f"model path failed: {e}", cost=cost, seconds=time.monotonic() - t0, ok=False)
 
         # A code the note mentions only as history, a stable comorbidity or a
         # plan is not what the visit was for, whatever the model put in its
@@ -229,7 +228,7 @@ class Coder:
         if fg:
             model_codes = fg
         if not model_codes:
-            return Decision(local, "local", who, why="model returned no valid code", model=self.model.name, cost=cost, extracted=extra, guessed=guessed, ok=False)
+            return Decision(self.local.predict(text), "local", who, why="model returned no valid code", model=self.model.name, cost=cost, extracted=extra, guessed=guessed, ok=False)
         other, other_cost = self.second_opinion(prompt, model_codes[0], background)
         cost += other_cost
         alternatives = [u.best for u in an.units if not u.background and not background(u.best)]
@@ -263,4 +262,4 @@ class Coder:
 
 def load_conventions(path) -> list[dict]:
     with open(path, encoding="utf-8") as f:
-        return [json.loads(l) for l in f if l.strip()]
+        return [json.loads(line) for line in f if line.strip()]
