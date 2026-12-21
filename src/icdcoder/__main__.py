@@ -108,7 +108,8 @@ def prepare_models(coder: Coder, a: argparse.Namespace, budget: Budget, deadline
     if not model:
         say("no usable model: coding without one")
         return
-    client = Client(budget)
+    # A stalled endpoint gets one retry before the per-note fallback.
+    client = Client(budget, timeout=30, retries=1)
     client.deadline = deadline
     coder.attach_model(client, model)
     say(f"using {model.provider}/{model.name}; budget ${a.budget:.2f}")

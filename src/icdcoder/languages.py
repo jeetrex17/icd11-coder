@@ -73,6 +73,7 @@ _CONDITIONS = _aliases(_TABLES["conditions"])
 _TARGETS = frozenset(_CONDITIONS.values())
 _GLOSSARY = {**_CONDITIONS, **_aliases(_TABLES["features"])}
 _LOOKUP = _pattern(_GLOSSARY)
+_UNCOMPLICATED = _pattern(k for k, v in _GLOSSARY.items() if v == "uncomplicated")
 _SKIP = _pattern("|".join(_TABLES["block"]).split("|"))
 _FOREIGN = _aliases(_TABLES["headers"])
 _NAMES = {
@@ -128,7 +129,11 @@ def _translation(body: str) -> str:
     exact = _CONDITIONS.get(body.casefold())
     if exact:
         return exact
-    if _SKIP.search(body) or not _CONNECTORS.fullmatch(_LOOKUP.sub(" ", body)):
+    # In "sin complicaciones" only the complication is negated. Mask this
+    # full modifier for the negation check, retaining it in the translation.
+    if _SKIP.search(_UNCOMPLICATED.sub(" ", body)) or not _CONNECTORS.fullmatch(
+        _LOOKUP.sub(" ", body)
+    ):
         return ""
     if sum(m[0].casefold() in _CONDITIONS for m in _LOOKUP.finditer(body)) != 1:
         return ""
@@ -239,6 +244,11 @@ _ASSERTIONS = (
         re.I,
     ),
 )
+_CONTRAST = re.compile(
+    r"(?:suspeita de|sospecha de|suspicion de) (.+?),\s*"
+    r"(?:mas o exame confirmou|pero el examen confirmó|mais l['’]examen confirme) (.+)",
+    re.I,
+)
 _ARABIC_FIELD = re.compile(
     r"(?:و?الانطباع|التشخيص)(?: النهائي| السريري)?(?: هو)?(?:\s*[:：]\s*|\s+)"
     r"(.+?)(?:[،,]?\s+(?:دون تحديد (?:السبب|المسبب)|مجهول[ة]? السبب))?"
@@ -259,6 +269,11 @@ def _assertion(clause: str) -> str | None:
         match = pattern.fullmatch(clause)
         if match:
             return match[1]
+    # Require a complete suspected diagnosis before the contrast and
+    # a separate explicit confirmation. Keep all other conflicts unresolved.
+    contrast = _CONTRAST.fullmatch(clause)
+    if contrast and _translation(contrast[1]):
+        return contrast[2]
     match = _ARABIC_FIELD.fullmatch(clause)
     return match[1] if match else None
 

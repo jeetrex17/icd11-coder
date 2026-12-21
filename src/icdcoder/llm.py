@@ -159,7 +159,6 @@ EMBED_DIMS = 256
 EMBED_PRICE = 0.02  # USD per 1M input tokens
 
 _TRANSIENT = ("rate", "timeout", "transport")
-MAX_CAP_GROWTH = 64  # an empty reply retried with up to this many times the cap
 
 
 def env_proxies() -> dict[str, str]:
@@ -194,6 +193,7 @@ class Client:
         self.budget = budget
         self.deadline: float | None = None
         self.unavailable: frozenset[str] = frozenset()
+        self._provider_lock = threading.Lock()
         self.timeout = timeout
         self.retries = retries
         # Proxies are read by env_proxies(), not by urllib (see there); NO_PROXY
@@ -236,6 +236,19 @@ class Client:
             kind = "timeout" if "timed out" in str(e).lower() or isinstance(e, (socket.timeout, TimeoutError)) else "transport"
             raise LLMError(kind, type(e).__name__) from None
 
+    def _reserve(self, model: Model, inputs: int, outputs: int) -> float:
+        # A spending refusal also applies to other calls on this provider,
+        # including optional embeddings and second opinions.
+        self._remaining()
+        with self._provider_lock:
+            if model.provider in self.unavailable:
+                raise LLMError("refused")
+            return self.budget.reserve(model, inputs, outputs)
+
+    def disable(self, provider: str) -> None:
+        with self._provider_lock:
+            self.unavailable = self.unavailable | {provider}
+
     # -- calls ---------------------------------------------------------------------------
 
     def complete(
@@ -256,9 +269,8 @@ class Client:
         attempt = 0
         cap = max_tokens
         while True:
-            self._remaining()
             status = None
-            reserved = self.budget.reserve(model, in_est, cap)
+            reserved = self._reserve(model, in_est, cap)
             try:
                 (status, raw), seconds = self._send(model, messages, cap, system, bare, effort)
                 text, in_tok, out_tok = _parse(model.provider, status, raw)
@@ -266,9 +278,11 @@ class Client:
                 # A timeout or malformed success may have consumed the entire cap.
                 if status is not None and 400 <= status < 500:
                     self.budget.correct(reserved, 0.0)
-                if e.kind == "empty" and cap < max_tokens * MAX_CAP_GROWTH:
-                    # a reasoning model spent the whole cap thinking (the tokens
-                    # are billed); ask again with more room
+                if e.kind == "refused":
+                    self.disable(model.provider)
+                if e.kind == "truncated" and cap == max_tokens and cap > 0:
+                    # A reasoning model may exhaust its cap before producing
+                    # text. Allow just one larger reservation on explicit truncation.
                     cap *= 4
                     continue
                 if e.kind == "badreply" and not bare:
@@ -328,8 +342,7 @@ class Client:
         headers = {"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}", "Content-Type": "application/json"}
         body = {"model": model, "input": texts, "dimensions": dims}
         for attempt in range(self.retries + 1):
-            self._remaining()
-            reserved = self.budget.reserve(m, est, 0)
+            reserved = self._reserve(m, est, 0)
             status, raw = self._request("POST", OPENAI_EMBED, headers, body)
             try:
                 data = json.loads(raw.decode("utf-8", "replace"))
@@ -349,6 +362,8 @@ class Client:
                 kind = e.kind
             if 400 <= status < 500:
                 self.budget.correct(reserved, 0.0)
+            if kind == "refused":
+                self.disable(m.provider)
             if kind not in _TRANSIENT or attempt >= self.retries:
                 raise LLMError(kind, f"embeddings HTTP {status}", model)
             time.sleep(1.5 * (attempt + 1))
@@ -391,20 +406,24 @@ def _parse(provider: str, status: int, raw: bytes) -> tuple[str, int | None, int
     except json.JSONDecodeError:
         data = {}
     if status != 200:
-        err = data.get("error") if isinstance(data, dict) else None
-        msg = (str(err.get("message", "")) if isinstance(err, dict) else str(err or ""))[:200]
-        low = msg.lower()
         if status in (401, 403):
             raise LLMError("auth", f"HTTP {status}")
         if status == 404:
             raise LLMError("missing", "HTTP 404")
-        quota = isinstance(err, dict) and any(w in str(err.get(k, "")).lower() for k in ("type", "code") for w in ("quota", "spend_limit", "billing"))
-        if status == 429 and not quota:
-            raise LLMError("rate", "HTTP 429")
         if status >= 500:
             raise LLMError("transport", f"HTTP {status}")
-        if status == 402 or quota or any(w in low for w in ("budget", "quota", "exceed", "insufficient", "billing", "spend limit")):
+        # The proxy may use plain text or a nested provider error. Never
+        # classify "rate limit exceeded" as exhaustion on "exceeded" alone.
+        detail = raw[:2048].decode("utf-8", "replace").lower().replace("_", " ")
+        spending = (
+            "budget", "billing hard limit", "billing limit", "spend limit", "spending limit",
+            "insufficient credit", "credit balance", "insufficient quota", "quota exceeded",
+            "exceeded your current quota",
+        )
+        if status == 402 or any(marker in detail for marker in spending):
             raise LLMError("refused", f"HTTP {status}")
+        if status == 429:
+            raise LLMError("rate", "HTTP 429")
         raise LLMError("badreply", f"HTTP {status}")
     try:
         if provider == "openai":
@@ -420,5 +439,8 @@ def _parse(provider: str, status: int, raw: bytes) -> tuple[str, int | None, int
     if not isinstance(text, str) or any(t is not None and (type(t) is not int or t < 0) for t in tokens):
         raise LLMError("badreply", "invalid content or usage")
     if not text.strip():
+        reason = data["choices"][0].get("finish_reason") if provider == "openai" else data.get("stop_reason")
+        if reason in ("length", "max_tokens"):
+            raise LLMError("truncated", "output cap reached")
         raise LLMError("empty", "no text returned")
     return text, tokens[0], tokens[1]

@@ -12,7 +12,7 @@ docker compose build
 docker compose run coder /in/notes.jsonl /out/predictions.jsonl
 ```
 
-The coder writes local predictions first. Nonempty notes with only a placeholder get priority for model calls. With `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, it can send notes to the provider for extraction and ranking. Use only authorised data. It honours `HTTPS_PROXY` and targets $0.70 and 50 minutes per run. Append `--no-llm` to stay offline.
+The coder saves each local prediction as it finishes. Nonempty notes with only a placeholder get priority for model calls. With `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, it can send notes to the provider for extraction and ranking. Use only authorised data. It honours `HTTPS_PROXY` and targets $0.70 and 50 minutes per run. Append `--no-llm` to stay offline.
 
 ## Evaluation
 
@@ -26,11 +26,11 @@ python3.12 scripts/heldout_score.py out/predictions.jsonl
 PYTHONPATH=src python3.12 -m unittest discover -s tests
 ```
 
-**My rough hidden-score estimate is 85/100** assuming a working model and a dev-like core. It draws on earlier model-assisted runs. I tested the final changes offline only. Language mix and model availability could move the score considerably.
+**I estimate about 60/100 on the hidden set.** I used the 218-note offline result as a rough proxy and assumed no gain from model calls. The hidden language mix is unknown. I tested this version offline only. A second synthetic set scored 55.3/100. [Decisions 26 and 27](DECISIONS.md) describe the checks and their limits.
 
 ## Data and review
 
-I added definitions and 12,481 inclusion or cross-reference rows from the [WHO ICD-11 MMS 2026-01 release](https://icd.who.int/browse/2026-01/mms/en) (CC BY-ND 3.0 IGO), 403 manual aliases, 60 dev-derived conventions, 23,948 OpenAI embedding vectors and an AI-assisted glossary covering 186 conditions. Release hashes are in `data/who_provenance.json`.
+I added definitions and 12,481 inclusion or cross-reference rows from the [WHO ICD-11 MMS 2026-01 release](https://icd.who.int/browse/2026-01/mms/en) (CC BY-ND 3.0 IGO), 403 manual aliases, 60 dev-derived conventions, 23,948 OpenAI embedding vectors and an AI-assisted glossary covering 189 conditions. Release hashes are in `data/who_provenance.json`.
 
 ZCode, Claude Code and Codex assisted development. The first implementation always chose a leaf. Reviewing an AI-generated `MA12.Y` label showed that the note supported only `MA12`. The coder can now retain the parent when subtype evidence is missing. See [decision 17](DECISIONS.md).
 

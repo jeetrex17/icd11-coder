@@ -5,10 +5,15 @@ and ran the early experiments at my direction. Claude Code and Codex also assist
 
 ## Reading the history
 
-This repository groups the original development work by component. Entries
-1–22 retain their original dates and development hashes for context. Those
-hashes are outside this Git history. The log first appears here at `2ad2626`.
-To inspect the corresponding work in this repository, use these commits.
+This bundle contains the GitHub branch only. On 20 December I grouped
+the earlier development work into four public commits by component. The
+original incremental commits are absent. This means the public history
+cannot show when each early change landed alongside its decision.
+
+The dates in entries 1–22 are from the development log, first published in
+`2ad2626`. Their **Public snapshot** references below identify where to
+inspect the corresponding files in this history. Several iterations share
+one snapshot, so a checkout there may already include later revisions.
 
 | Commit | Contents |
 | --- | --- |
@@ -18,6 +23,8 @@ To inspect the corresponding work in this repository, use these commits.
 | `2ad2626` | Synthetic evaluation, scripts and initial documentation |
 | `f4f8e49`, `49bf167`, `b72de6d` | Request handling, ranking and diagnosis matching |
 | `73b27c9` | Public setup, test fixtures and entries 23–25 |
+| `8108af5` | Evaluation summary and history map |
+| `6e37cee` | Multilingual fallback, model queue and entry 26 |
 
 Earlier scores describe the versions tested at the time. The README reports
 the current offline results. The supplied dev notes and scorer are separate.
@@ -26,7 +33,7 @@ the current offline results. The supplied dev notes and scorer are separate.
 
 ## 1. Runtime has zero third-party dependencies — 19 Dec 2026, 19:30
 
-**Commit.** `5dec803` for the code; the entry itself was first committed in `b72fe56`, with entries 5 to 9.
+**Public snapshot** `bc2af26`
 
 **Decision.** The image runs on the standard library only.  Model calls go
 through a small `urllib` client that reads `HTTPS_PROXY` from the environment
@@ -46,7 +53,7 @@ plain JSON over HTTPS, so the SDKs buy little.
 
 ## 2. The hierarchy is derived from the code string — 19 Dec 2026, 19:38
 
-**Commit.** `5dec803` for the code; the entry itself was first committed in `b72fe56`, with entries 5 to 9.
+**Public snapshot** `bc2af26`
 
 **Decision.** `mms.py` derives parent/child links by stripping the last
 character of a code (`CA23.30` -> `CA23.3` -> `CA23`; `1A03.0` -> `1A03`).
@@ -63,7 +70,7 @@ before any code depended on it.
 
 ## 3. The coder never emits a code that has children — 19 Dec 2026, 19:45
 
-**Commit.** `5dec803` for the code; the entry itself was first committed in `b72fe56`, with entries 5 to 9.
+**Public snapshot** `bc2af26`
 
 **Decision.** Predictions are always leaves.  Inside a subtree the coder picks
 between "the note pins down a more specific child" and "it does not, so use
@@ -83,7 +90,7 @@ through `FA25.2` "Gout without specification whether primary or secondary" to
 
 ## 4. Local ranking: BM25 over titles + phrase bonus — 19 Dec 2026, 19:55
 
-**Commit.** `5dec803` for the code; the entry itself was first committed in `b72fe56`, with entries 5 to 9.
+**Public snapshot** `bc2af26`
 
 **Decision.** No-key path ranks whole subtrees by BM25 where every code's
 document is its title plus (attenuated) its ancestors' titles, plus a bonus
@@ -114,7 +121,7 @@ hand-written stopword lists, once there are more than 60 notes to count over.
 
 ## 5. Extra ICD-11 data: WHO's release files, parsed from the print PDF — 19 Dec 2026, 20:08
 
-**Commit.** `b72fe56` WHO release data, patient constraints, naming-vs-overlap evidence, manual aliases
+**Public snapshot** `bc2af26`
 
 **Decision.** Ship WHO's own 2026-01 release data under `data/`: the
 "Simple Tabulation" file (chapters, blocks, parents) and the print PDF
@@ -143,7 +150,7 @@ Tungiasis); it needs a registered client id/secret.
 
 ## 6. Who the patient is rules codes out — 19 Dec 2026, 20:17
 
-**Commit.** `b72fe56` WHO release data, patient constraints, naming-vs-overlap evidence, manual aliases
+**Public snapshot** `bc2af26`
 
 **Decision.** `patient.py` reads age, sex and pregnancy from the note and
 multiplies a code's score by ~0 when its titles cannot fit: an adult with a
@@ -168,7 +175,7 @@ specificity fixes alone.  A printout of all 60 parsed patients showed it.
 
 ## 7. A hand-written alias file for clinical shorthand — 19 Dec 2026, 20:21
 
-**Commit.** `b72fe56` WHO release data, patient constraints, naming-vs-overlap evidence, manual aliases
+**Public snapshot** `bc2af26`
 
 **Decision.** `data/aliases/manual.jsonl`: 369 entries mapping what notes
 actually say to the code list (UTI, T2DM, GORD, PID, jiggers, bilharzia,
@@ -188,7 +195,7 @@ notes and aliases generated without looking at the dev set.
 
 ## 8. Naming evidence is not the same as word overlap — 19 Dec 2026, 20:24
 
-**Commit.** `b72fe56` WHO release data, patient constraints, naming-vs-overlap evidence, manual aliases
+**Public snapshot** `bc2af26`
 
 **Decision.** The index keeps two scores apart.  *Naming* evidence: a full
 title or alias of a code, or of one of its ancestors, occurs in the note
@@ -208,7 +215,7 @@ held-out notes, not on the 60.
 
 ## 9. Which leaf inside a subtree: own evidence plus the detail it adds — 19 Dec 2026, 20:26
 
-**Commit.** `b72fe56` WHO release data, patient constraints, naming-vs-overlap evidence, manual aliases
+**Public snapshot** `bc2af26`
 
 **Decision.** Inside a subtree, a leaf is chosen over the unspecified one
 only if its *own* naming evidence + 0.3 x own supporting evidence + 0.5 x
@@ -233,7 +240,7 @@ Now only title words count as inherited.
 
 ## 10. Which leaf: only evidence that tells siblings apart — 19 Dec 2026, 20:40
 
-**Commit.** `5defb5e` Model path scaffolding; no-key path to 70.0/75 on dev
+**Public snapshot** `bc2af26`
 
 **Decision.** Inside a subtree, a leaf beats the unspecified one only on
 *evidence that distinguishes it*: the note names it (a full title or alias),
@@ -261,7 +268,7 @@ were hiding behind the old number:
 
 ## 11. Antonyms and the unspecified branch break ties — 19 Dec 2026, 20:45
 
-**Commit.** `5defb5e` Model path scaffolding; no-key path to 70.0/75 on dev
+**Public snapshot** `bc2af26`
 
 **Decision.** A leaf whose added word has an antonym affirmed in the note is
 not supported ("Chronic cervical lymphadenitis" against a note that says
@@ -277,7 +284,7 @@ Measured: top-1 0.800 -> 0.850.
 
 ## 12. Facts the note implies: blood pressure, diabetes treatment, "controlled" — 19 Dec 2026, 20:55
 
-**Commit.** `5defb5e` Model path scaffolding; no-key path to 70.0/75 on dev
+**Public snapshot** `bc2af26`
 
 **Decision.** Three small rules read off the note when retrieval has already
 brought the family up.  BP readings with both numbers high name
@@ -304,7 +311,7 @@ entry 22 corrected the blood-pressure reader they depend on.
 
 ## 13. Model path measured for the first time; a reasoning-token bug — 19 Dec 2026, 21:49
 
-**Commit.** `8282f05` Model path measured on dev: 74.2 / 75 with gpt-6-luna at about $0.22 per 300 notes
+**Public snapshot** `fb42883`
 
 **Decision.** Two calls per note on the cheapest current model, OpenAI
 `gpt-6-luna`: an extraction call (any language -> English clinical phrases
@@ -338,7 +345,7 @@ Model choice has to be settled on held-out notes (entries 19 and 20).
 
 ## 14. The model lineup moved; prices are data, not memory — 19 Dec 2026, 21:40
 
-**Commit.** `8282f05` Model path measured on dev: 74.2 / 75 with gpt-6-luna at about $0.22 per 300 notes
+**Public snapshot** `fb42883`
 
 **Decision.** The model chain is probed at run time and the first model that
 answers is used; prices live in a table in `llm.py`, taken from
@@ -355,7 +362,7 @@ key at all.
 
 ## 15. A spend ledger with a hard cap — 19 Dec 2026, 21:35
 
-**Commit.** `8282f05` Model path measured on dev: 74.2 / 75 with gpt-6-luna at about $0.22 per 300 notes
+**Public snapshot** `fb42883`
 
 **Decision.** Development spending is capped at US$2 in total.  Every run
 appends its API-reported spend to `runs/spend.jsonl`; `scripts/spend.py`
@@ -366,7 +373,7 @@ prints the total against the cap.  Planned: ~$0.40 measuring on dev,
 
 ## 16. A held-out set, written from codes the dev set never used — 19 Dec 2026, 22:20
 
-**Commit.** `38bc556` Held-out evaluation set and category-level answers
+**Public snapshot** `2ad2626`
 
 **Decision.** 195 evaluation notes that no rule in the system was tuned on,
 in `eval/heldout_notes.jsonl`, each written *from* a target code so the
@@ -417,7 +424,7 @@ coding, so phrasing may be easier for that model than real notes would be.
 
 ## 17. Revisiting entry 3: a category with no "unspecified" child is its own answer — 19 Dec 2026, 22:35
 
-**Commit.** `38bc556` Held-out evaluation set and category-level answers
+**Public snapshot** `bc2af26`
 
 **Decision.** When a note names a category and gives none of the detail its
 children need, the coder returns that category itself if it has no
@@ -458,7 +465,7 @@ stays in the list.
 
 ## 18. "Stable HTN on amlodipine" is background, and the coder did not know it — 19 Dec 2026, 23:05
 
-**Commit.** `a3c0678` README; DECISIONS entries 18 to 22
+**Public snapshot** `bc2af26`
 
 **Decision.** Every clause of a note is marked as background or not: a
 history, medication or plan section; a cue such as "known", "stable on",
@@ -491,7 +498,7 @@ in its candidate list.
 
 ## 19. Reasoning effort "high" on the selection step, because it is free — 19 Dec 2026, 23:12
 
-**Commit.** `a3c0678` README; DECISIONS entries 18 to 22
+**Public snapshot** `fb42883`
 
 **Decision.** Effort `low` for extraction and `high` for selection.
 
@@ -513,7 +520,7 @@ would be the way to settle it.
 
 ## 20. The cheapest model in the lineup is as good as the next one — 19 Dec 2026, 23:15
 
-**Commit.** `a3c0678` README; DECISIONS entries 18 to 22
+**Public snapshot** `fb42883`
 
 **Decision.** `gpt-6-luna` stays first in the chain.
 
@@ -529,7 +536,7 @@ lexical answers.
 
 ## 21. Where the system stands on held-out notes, and what the number is worth — 19 Dec 2026, 23:18
 
-**Commit.** `a3c0678` README; DECISIONS entries 18 to 22
+**Public snapshot** `2ad2626`
 
 **Measured.** `eval/heldout_notes.jsonl`, 218 notes, `gpt-6-luna`, effort
 low/high, everything in this log:
@@ -581,7 +588,7 @@ imitates.
 
 ## 22. The tests found four more faults in the patient reader — 19 Dec 2026, 23:16
 
-**Commit.** `a3c0678` README; DECISIONS entries 18 to 22
+**Public snapshot** `7c4b621`
 
 **Decision.** 76 tests on the standard library's `unittest`: the model client
 against a fake endpoint (budget refused before the call, HTTP 402, bad key,
@@ -634,11 +641,12 @@ check would be independent review by multilingual clinical coders.
 
 ## 26. Multilingual fallback and limited model availability, 21 Dec 2026, 17:34 IST
 
-**Commit** `fix: improve multilingual fallback`, based on `8108af5`.
+**Commit** `6e37cee`, based on `8108af5`.
 
 I kept the manual-review placeholder when the text does not support a
 diagnosis. The previous Docker rehearsal returned it 18 times in 300 rows.
-All 18 came from non-English notes. Substituting arbitrary diagnoses would
+All 18 came from non-English notes. That rehearsal used 300 distinct IDs
+but only 278 distinct texts. The last 22 repeated earlier examples. Substituting arbitrary diagnoses would
 hide the misses. Instead I expanded complete diagnosis phrases, normalised
 digits and Arabic marks during matching, and guarded family and uncertain
 statements. The tests include near-identical positive and negative cases.
@@ -661,3 +669,44 @@ costs, latency or current model quality.
 
 I would next have fluent clinical coders assess ambiguous and conflicting
 findings, and measure the queue under realistic proxy and budget limits.
+
+### Reproducing the comparisons in entry 26
+
+The two additional sets are synthetic. Claude generated the 120 notes
+in `eval/claude_notes.jsonl` from ICD-11 metadata. The 42 separately
+written examples are in `eval/blind_notes.jsonl`. Their labels have no
+clinical validation. To repeat the README evaluation on either set, replace
+the input path and pass that same path to the scorer with `--notes`. All
+42 examples belong to slice B, so their maximum is 25 points.
+
+`eval/queue_replay.csv` records the original order, synthetic gold codes,
+local first choice at `6e37cee`, placeholder flag and earlier model-assisted
+first choice. `tests/test_replay.py` checks the arithmetic from those
+frozen outputs. It cannot regenerate the earlier provider responses.
+
+## 27. Evidence and failure handling, 21 Dec 2026, 18:25 IST
+
+**Commit** `fix: harden fallback`, based on `6e37cee`.
+
+A review found that the word “de” alone produced three suggestions.
+I required context for ambiguous short words so that names such as
+“de Quervain” still match. I also narrowed how the coder handles family
+history, dismissed diagnoses and unknown subtypes. A phrase such as
+“sin complicaciones” can describe a present condition.
+
+I used the review examples for debugging. First choices matched 18/20
+and 10/10 of their proposed labels after the changes. These are regression
+checks. The broader results stayed at 72.5/75 on dev, 60.0/100 on 218
+synthetic notes, 55.3/100 on 120 and 11/42 first matches on the smaller
+set. On the 218 notes, standalone placeholders rose from 16 to 17 and
+non-English first matches stayed at 7/56. I dropped the earlier 85/100
+estimate because it assumed gains from earlier model runs.
+
+The runner now saves each local answer immediately. It stops new calls to
+a provider after an explicit spending refusal and still retries temporary
+rate limits. For an empty reply, only explicit truncation permits one
+larger output allowance. In a local mock the largest requested allowance
+fell from 128,000 tokens to 6,000 when extraction always returned empty.
+Concurrent requests already in flight can still finish. With more time I
+would test these limits against the grading proxy and have multilingual
+coders review fresh examples before extending the glossary again.

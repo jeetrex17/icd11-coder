@@ -23,7 +23,7 @@ from .prompts import CODE_SYSTEM, CODE_USER, EXTRACT_SYSTEM, EXTRACT_USER, fill,
 
 # Errors that mean "this model or this key will not work for anyone", so the
 # caller should stop using the model path rather than fall back per note.
-FATAL = ("auth", "missing", "budget")
+FATAL = ("auth", "missing", "budget", "refused", "deadline")
 
 # Output caps.  They include a reasoning model's thinking tokens (gpt-6-luna
 # spends 300-500 of them even at low effort), and only tokens actually
@@ -187,7 +187,9 @@ class Coder:
                 add = strings(obj.get("icd11"), 3)
                 cost += r.cost
             except (LLMError, ValueError) as e:
-                if isinstance(e, LLMError) and e.kind in FATAL:
+                # Do not pay for a second stage after an exhausted timeout
+                # or empty reply. The runner retains the local prediction.
+                if isinstance(e, LLMError) and e.kind in (*FATAL, "timeout", "empty", "truncated"):
                     raise
                 extra, add = [], []
             sem = self.semantic_codes(strings(obj.get("diagnosis"), 3) if extra else [])

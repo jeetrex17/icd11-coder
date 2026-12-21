@@ -226,7 +226,6 @@ DX_CUES = (
     "consistent with",
     "impression",
     "diagnosed",
-    "likely",
     "probably",
     "suggestive of",
     "confirms",
@@ -443,7 +442,17 @@ _FORWARD_EXCLUSION = re.compile(
 _BACKWARD_EXCLUSION = re.compile(r"\b(?:(?:was|were|is|are|has been|have been)\s+)?ruled\s+out\b", re.I)
 
 
+# Only a trailing assessment of likelihood affects the preceding condition.
+# "Unlikely to recur" describes prognosis, not absence of the diagnosis.
+_UNLIKELY = re.compile(r"\bunlikely(?:\s+clinically)?\s*$", re.I)
+_UNKNOWN_STATUS = re.compile(r"\s*\w+\s+status\s+(?:unknown|unspecified|undetermined)\s*", re.I)
+
+
 def _exclusion_scope(clause: str) -> str:
+    if _UNLIKELY.search(clause) and not re.search(r"\bnot\s+unlikely\b", clause, re.I):
+        # Preserve an affirmative subject before a contrast.
+        parts = re.split(r"\b(?:but|however|although|and|with)\b", clause, flags=re.I)
+        return " ".join(parts[:-1])
     if "ruled" not in clause.lower():
         return clause
     uncertain = _UNRESOLVED.sub("possible", clause)
@@ -471,6 +480,9 @@ def _sentence(
     # Keep the test subject beside its result, even in a lab-style key/value pair.
     sentence = re.sub(r"[:,]\s*(?=neg(?:ative)?\b)", " ", sentence, flags=re.I)
     for raw in CLAUSE_SPLIT.split(sentence):
+        # An unknown modifier cannot establish a subtype of the prior diagnosis.
+        if prev_clause.strip() and _UNKNOWN_STATUS.fullmatch(raw):
+            continue
         clause = _exclusion_scope(raw)
         open_scope = _clause(clause, question, plan, w, pos, count, neg, spans, open_scope, prev_clause, bgs, bg_section, sents, sidx)
         prev_clause = clause
@@ -479,9 +491,31 @@ def _sentence(
 # Limit this to explicit ownership. "Mother: my child has ..." and
 # "my mother says ..." can describe the patient and must remain usable.
 RELATIVE = re.compile(
-    r"^\s*(?:my|his|her|their|patient['’]s)\s+(?:mother|father|sister|brother|aunt|uncle|grandmother|grandfather)"
-    r"\s+(?:has|had|suffers from|was diagnosed with)\b", re.I,
+    r"^\s*(?:(?:my|his|her|their|patient['’]s)\s+(?:mother|father|sister|brother|aunt|uncle|grandmother|grandfather)"
+    r"\s+(?:has|had|suffers from|was diagnosed with|died of|died from)|"
+    r"family members (?:are |were )?(?:also )?affected|"
+    r"(?:su|mi) (?:madre|padre|herman[oa]) (?:tiene|tenia|padece)|"
+    r"(?:sa|son|ma|mon) (?:mere|pere|frere|soeur) (?:a|avait|souffre de)|"
+    r"(?:sua|seu|minha|meu) (?:mae|pai|irmao|irma) (?:tem|tinha|sofre de))\b", re.I,
 )
+_SUBJECT_SWITCH = re.compile(
+    r"\b(?:(?:but|and)\s+(?:I|the patient)|(?:pero|y) (?:yo|(?:el|la) paciente)|"
+    r"(?:mais|et) (?:je|(?:le|la) patiente?)|(?:mas|e) (?:eu|(?:o|a) paciente))\b", re.I,
+)
+
+# Common Romance function words have rare, high-weight matches in English
+# WHO names. Keep them only next to the differentiating word of that name.
+_NAME_PARTICLES = {
+    "de": {"quervain", "morgan", "attachment"},
+    "la": {"crosse"},
+    "le": {"fort"},
+    "del": {"5", "castillo"},
+    "para": {"central", "ovarian", "infectious"},
+    "et": {"plantaris"},
+    "el": set(),
+    "al": {"amyloidosis"},
+    "na": {"low"},
+}
 
 
 TEST_WORDS = frozenset("test is was result rdt pcr smear antigen rapid antibody pitc".split())
@@ -522,7 +556,7 @@ def _clause(
     """Score one clause.  Returns True if a negation scope is still open at its end."""
     if RELATIVE.match(clause):
         # Retain a change of subject even without punctuation.
-        parts = re.split(r"\b(?:but|and)\s+(?:I\b|the patient\b)", clause, maxsplit=1, flags=re.I)
+        parts = _SUBJECT_SWITCH.split(clause, maxsplit=1)
         if len(parts) == 1:
             return False
         clause = parts[1]
@@ -530,6 +564,11 @@ def _clause(
     toks = []
     for i, raw in enumerate(raws):
         t = normalize_token(raw)
+        if t in _NAME_PARTICLES:
+            following = raws[i + 1].lower() if i + 1 < len(raws) else ""
+            low_sodium = t == "na" and i > 0 and raws[i - 1].lower() == "low"
+            if following not in _NAME_PARTICLES[t] and not low_sodium:
+                continue
         if len(t) < 2 and not t.isdigit():
             continue
         if t.isdigit():
@@ -555,7 +594,7 @@ def _clause(
     cl = clause.lower()
     weight = w
     history = bool(re.search(r"\bknown\b", cl)) or any(cue in cl for cue in HX_CUES)
-    dx = any(cue in cl for cue in DX_CUES)
+    dx = any(cue in cl for cue in DX_CUES) or bool(re.search(r"\blikely\b", cl))
     if dx:
         weight *= DX_BOOST
     elif question or cl.startswith("?") or any(cue in cl for cue in HYP_CUES):

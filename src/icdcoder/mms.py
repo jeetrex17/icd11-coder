@@ -37,7 +37,7 @@ LEVEL_WORDS = frozenset(
 UNSPECIFIED_TITLE = re.compile(r"unspecif|not specified|unknown|\bnos\b", re.IGNORECASE)
 DEFAULT_TITLE = re.compile(
     r"unspecif|not specified|without specif|uncomplicat|without complications?|"
-    r"not otherwise|\bnos\b|unknown|no complications?",
+    r"not known if|not otherwise|\bnos\b|unknown|no complications?",
     re.IGNORECASE,
 )
 

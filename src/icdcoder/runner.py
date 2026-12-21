@@ -17,11 +17,8 @@ from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from pathlib import Path
 
-from .coder import Coder, Decision
+from .coder import FATAL, Coder, Decision
 from .llm import Client, LLMError, Model
-
-# Errors that mean "this model or this key will not work for any note".
-FATAL = ("auth", "missing", "budget")
 
 
 def probe(client: Client, chain: tuple[Model, ...]) -> tuple[Model | None, list[str]]:
@@ -45,7 +42,7 @@ def probe(client: Client, chain: tuple[Model, ...]) -> tuple[Model | None, list[
                 # Error bodies may echo the key or the note.
                 seen.append(f"{model.provider}/{model.name}: {e.kind}")
                 if e.kind == "refused" or (e.kind == "auth" and e.detail == "HTTP 401"):
-                    client.unavailable = client.unavailable | {model.provider}
+                    client.disable(model.provider)
                 if e.kind not in ("rate", "timeout", "transport") or attempt == 1:
                     break
                 if client.deadline is not None and time.monotonic() + 2 >= client.deadline:
@@ -160,7 +157,10 @@ class Runner:
             decision = self._local(n)
             local_errors += int(not decision.ok)
             self.record(n, decision)
-        self.write()
+            # Publish each completed local prediction before starting the next.
+            self.write()
+        if not notes:
+            self.write()
         summary: dict = {
             "notes": len(notes),
             "local_errors": local_errors,

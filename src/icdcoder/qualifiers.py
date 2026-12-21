@@ -102,14 +102,36 @@ def equivalent(label, target):
     return any(words(part) == target for part in label.split(" or "))
 
 
+def _unspecified_type(raw, text, first, mms):
+    # "Other specified" requires a stated subtype. Some alternatives are
+    # separate root categories, so default_leaf cannot find the sibling.
+    name = normalize(raw)
+    if normalize(
+        mms.nodes[first].title
+    ) == name + ", other specified type" and not re.search(
+        r"\b(?:types?\s*(?:[12]|ii?|one|two)|t[12]dm|gestational)\b", text, re.I
+    ):
+        return exact_titles(mms).get(name + ", type unspecified")
+    return None
+
+
 def focused(text, first, mms):
     matches = list(HEADER.finditer(text))
+    if not matches:
+        raw = text.rstrip().rstrip(".")
+        if mms.nodes[first].title.endswith(", other specified type"):
+            code = exact_titles(mms).get(normalize(raw))
+            if code:
+                return mms.default_leaf(code)
+        return _unspecified_type(raw, text, first, mms)
     if len(matches) != 1:
         return None
     raw = matches[0][1].strip()
     if UNCERTAIN.search(raw.split(",")[0]) or AMBIG.search(raw):
         return None
-    code = exact_titles(mms).get(normalize(raw))
+    code = _unspecified_type(raw, text, first, mms) or exact_titles(mms).get(
+        normalize(raw)
+    )
     if code and first not in mms.subtree(code):
         return mms.default_leaf(code)
     p = mms.parent.get(first)
@@ -157,6 +179,22 @@ def refine(text, codes, mms):
             return list(codes)
     first = codes[0]
     preferred = focused(text, first, mms) or polarity(text, first, mms)
+    # Only narrow an already selected family-history category. A relative's
+    # condition alone cannot displace the patient's current diagnosis.
+    if (
+        preferred is None
+        and mms.nodes[first].title
+        == "Family history of malignant neoplasm, unspecified"
+    ):
+        site = re.search(
+            r"(?:^|[.!;\n])\s*(?:reason for visit:\s*)?family history of (\w+) cancer(?=[.,;\n]|$)",
+            text,
+            re.I,
+        )
+        if site:
+            preferred = exact_titles(mms).get(
+                "family history of malignant neoplasm of " + site[1].lower()
+            )
     if preferred is None:
         return list(codes)
     # Remove exact opposites of the corrected title, including its parent

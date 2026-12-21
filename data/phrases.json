@@ -38,7 +38,7 @@
     "essential hypertension|hipertensión primaria|hipertensión esencial|hipertensão essencial|hipertensão primária|hypertension artérielle essentielle|hypertension essentielle|эссенциальная гипертензия|原发性高血压|ارتفاع ضغط الدم الأساسي|प्राथमिक उच्च रक्तचाप|પ્રાથમિક હાઈ બ્લડ પ્રેશર|hipertensión arterial esencial|hipertensão arterial essencial|मूल उच्च रक्तचाप|પ્રાથમિક ઉચ્ચ રક્તચાપ|প্রাথমিক উচ্চ রক্তচাপ|فرط ضغط الدم الأساسي",
     "iron deficiency anaemia|anemia ferropénica|anémie ferriprive|anemia ferropriva|железодефицитная анемия|缺铁性贫血|فقر الدم بعوز الحديد|आयरन की कमी से एनीमिया|लौह की कमी से एनीमिया|આયર્નની ઉણપથી એનિમિયા|فقر الدم الناجم عن نقص الحديد|आयरन की कमी से होने वाला एनीमिया|લોહતત્ત્વની ઉણપથી એનિમિયા|আয়রনের অভাবজনিত রক্তাল্পতা|فقر الدم بسبب نقص الحديد|Eisenmangelanämie|anemia sideropenica",
     "acute sinusitis|sinusitis aguda|sinusite aiguë|sinusite aguda|острый синусит|急性鼻窦炎|التهاب الجيوب الأنفية الحاد|तीव्र साइनुसाइटिस|तीव्र साइनसाइटिस|તીવ્ર સાઇનસાઇટિસ|তীব্র সাইনুসাইটিস",
-    "acute pharyngitis|faringitis aguda|pharyngite aiguë|faringite aguda|острый фарингит|急性咽炎|التهاب البلعوم الحاد|तीव्र ग्रसनीशोथ|તીવ્ર ફેરીન્જાઇટિસ|তীব্র ফ্যারিঞ্জাইটিস",
+    "acute pharyngitis|faringitis aguda|pharyngite aiguë|faringite aguda|острый фарингит|急性咽炎|التهاب البلعوم الحاد|तीव्र ग्रसनीशोथ|તીવ્ર ફેરીન્જાઇટિસ|তীব্র ফ্যারিঞ্জাইটিস|akute Pharyngitis",
     "acute tonsillitis|amigdalitis aguda|amygdalite aiguë|amigdalite aguda|острый тонзиллит|急性扁桃体炎|التهاب اللوزتين الحاد|तीव्र टॉन्सिलाइटिस|તીવ્ર ટોન્સિલાઇટિસ|তীব্র টনসিলাইটিস",
     "acute bronchitis|bronquitis aguda|bronchite aiguë|bronquite aguda|острый бронхит|急性支气管炎|التهاب الشعب الهوائية الحاد|तीव्र ब्रोंकाइटिस|તીવ્ર બ્રોન્કાઇટિસ|तीव्र श्वसनीशोथ|তীব্র ব্রঙ্কাইটিস|akute Bronchitis|bronchite acuta",
     "allergic rhinitis|rinitis alérgica|rhinite allergique|rinite alérgica|аллергический ринит|过敏性鼻炎|التهاب الأنف التحسسي|एलर्जिक राइनाइटिस|变应性鼻炎|એલર્જિક રાઇનાઇટિસ|অ্যালার্জিক রাইনাইটিস|حساسية الأنف|allergische Rhinitis|rinite allergica",
@@ -185,7 +185,10 @@
     "pterygium|pterigión|ptérygion|pterígio|pterigio|птеригиум|翼状胬肉|الظفرة",
     "bullous impetigo|impétigo ampolloso|impétigo bulleux|impetigo bolhoso|impetigine bollosa|буллёзное импетиго|大疱性脓疱疮|القوباء الفقاعية",
     "adhesive capsulitis of shoulder|capsulitis adhesiva del hombro|capsulite rétractile de l'épaule|capsulite adesiva do ombro|capsulite adesiva della spalla|冻结肩|التهاب المحفظة اللاصق للكتف",
-    "acute pancreatitis|pancreatitis aguda|pancréatite aiguë|pancreatite aguda|pancreatite acuta|akute Pankreatitis|острый панкреатит|急性胰腺炎|التهاب البنكرياس الحاد"
+    "acute pancreatitis|pancreatitis aguda|pancréatite aiguë|pancreatite aguda|pancreatite acuta|akute Pankreatitis|острый панкреатит|急性胰腺炎|التهاب البنكرياس الحاد",
+    "osteoarthritis of knee|gonarthrose|gonartrose|gonartrosis|Kniearthrose|artrose do joelho|artrosis de rodilla|arthrose du genou|膝骨关节炎|घुटने का ऑस्टियोआर्थराइटिस",
+    "malaria due to plasmodium falciparum|फाल्सीपेरम मलेरिया|फाल्सीपैरम मलेरिया|ફાલ્સીપેરમ મેલેરિયા|malaria por Plasmodium falciparum|paludisme à Plasmodium falciparum|malária por Plasmodium falciparum|恶性疟",
+    "gastroenteritis or colitis without specification of origin|तीव्र आंत्रशोथ|तीव्र गैस्ट्रोएंटेराइटिस|gastroenteritis aguda|gastro-entérite aiguë|gastroenterite aguda|急性胃肠炎"
   ],
   "features": [
     "bleeding|sangrado|saignement|sangramento|kutokwa na damu|रक्तस्राव|રક્તસ્રાવ|кровотечение|出血|نزيف",
@@ -199,9 +202,10 @@
     "right|derecha|derecho|droite|droit|direita|direito|kulia|दाहिना|दायाँ|જમણી|જમણું|правый|правой|右侧|右|الأيمن|اليمنى",
     "left|izquierda|izquierdo|gauche|esquerdo|esquerda|kushoto|बायाँ|ડાબી|ડાબું|левый|левой|左侧|左|الأيسر|اليسرى",
     "bilateral|bilatéral|bilatérale|двусторонний|双侧",
-    "uncomplicated|sin complicaciones|sans complications|sem complicações|无并发症|без осложнений|دون مضاعفات",
+    "uncomplicated|sin complicaciones|sans complications|sem complicações|无并发症|без осложнений|دون مضاعفات|no complicada|no complicado|não complicada|não complicado|non compliquée|non compliqué|जटिलता रहित|बिना जटिलता के",
     "viral|vírico|vírica|virale|вирусный|вирусная|病毒性|فيروسي",
-    "bacterial|bacteriano|bacteriana|bactérienne|бактериальный|бактериальная|细菌性|بكتيري"
+    "bacterial|bacteriano|bacteriana|bactérienne|бактериальный|бактериальная|细菌性|بكتيري",
+    "community acquired|adquirida en la comunidad|adquirida na comunidade|communautaire|社区获得性"
   ],
   "headers": [
     "Dx|diagnóstico|diagnostico|diagnostique|diagnostic|diagnostic principal|conclusión|impressão diagnóstica|utambuzi|hitimisho|निदान|નિદાન|التشخيص|диагноз|诊断|tanı|diagnóstico final|diagnostic final|diagnostic retenu|diagnóstico principal|impresión|impresión diagnóstica|impressão|diagnosis|impression|diagnosi|diagnose|diagnóstico clínico|التشخيص النهائي|الانطباع|والانطباع|निदान अंतिम|রোগ নির্ণয়|নির্ণয়|最终诊断|अंतिम निदान|диагноз врача|заключение|निष्कर्ष|मुख्य निदान|आज का निदान|अंतिम निष्कर्ष|અંતિમ નિદાન|મુખ્ય નિદાન|તારણ|চূড়ান্ত রোগ নির্ণয়|রোগনির্ণয়|চূড়ান্ত নির্ণয়|门诊诊断|出院诊断|明确诊断|主要诊断|临床诊断|التشخيص الرئيسي|التشخيص المؤكد|التشخيص السريري|основной диагноз|окончательный диагноз|диагноз установлен|клинический диагноз|diagnóstico de alta|diagnóstico al alta|impresión de triaje|diagnóstico de hoje|diagnostic retenu ce jour|diagnostic de sortie|kesin tanı|تشخيص اليوم|التشخيص اليوم|تشخيص نهائي|diagnóstico de hoy|diagnosi finale|Hauptdiagnose|Entlassungsdiagnose|diagnóstico da consulta|diagnostic du jour",
