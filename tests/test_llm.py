@@ -64,6 +64,13 @@ class TestFailures(ClientCases):
         self.assertEqual(cm.exception.kind, "refused")
         self.assertEqual(len(self.api.requests), 1)
 
+    def test_spend_limit_429_is_a_refusal_not_a_rate_limit(self):
+        self.api.mode = "quota"
+        with self.assertRaises(LLMError) as cm:
+            self.call()
+        self.assertEqual(cm.exception.kind, "refused")
+        self.assertEqual(len(self.api.requests), 1)  # not retried
+
     def test_bad_key_and_missing_model_are_fatal(self):
         self.api.mode = "auth"
         with self.assertRaises(LLMError) as cm:
@@ -121,7 +128,7 @@ class TestFailures(ClientCases):
         self.assertEqual(self.api.requests[0]["max_completion_tokens"], 500)
         self.assertEqual(self.api.requests[1]["max_completion_tokens"], 2000)
 
-    def test_failed_calls_keep_half_their_input_cost_on_the_ledger(self):
+    def test_timeouts_still_count_against_the_budget(self):
         self.api.mode = "slow"
         before = self.budget.spent
         with self.assertRaises(LLMError):
@@ -149,6 +156,55 @@ class TestKeyAndChain(NoProxy):
         self.assertEqual(names[0], "gpt-6-luna")
         with self.assertRaises(SystemExit):
             llm.parse_chain("openai")
+
+
+
+class TestProxyEnvironment(unittest.TestCase):
+    """The grader passes HTTPS_PROXY; compose may add an empty https_proxy beside it."""
+
+    def proxies(self, **env):
+        names = ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")
+        with mock.patch.dict(os.environ, {n: "" for n in names}):
+            for n in names:
+                del os.environ[n]
+            os.environ.update(env)
+            return llm.env_proxies()
+
+    def test_an_empty_lowercase_variable_does_not_cancel_the_uppercase_one(self):
+        self.assertEqual(self.proxies(HTTPS_PROXY="http://proxy:3128", https_proxy="")["https"], "http://proxy:3128")
+
+    def test_either_case_works_alone(self):
+        self.assertEqual(self.proxies(https_proxy="http://p:1")["https"], "http://p:1")
+        self.assertEqual(self.proxies(HTTPS_PROXY="http://p:2")["https"], "http://p:2")
+
+    def test_nothing_set_means_no_proxy(self):
+        self.assertEqual(self.proxies(HTTPS_PROXY="", https_proxy=" "), {})
+
+
+
+class TestClaudeRequest(NoProxy):
+    def body(self, name: str, effort: str) -> dict:
+        os.environ["ANTHROPIC_API_KEY"] = "sk-ant-" + "x" * 30
+        client = Client(Budget(0.05))
+        seen = {}
+        with mock.patch.object(client, "_request", lambda method, url, headers, body=None: seen.update(body=body) or (200, b"{}")):
+            client._send(PRICES[name], [{"role": "user", "content": "hi"}], 100, None, False, effort)
+        return seen["body"]
+
+    def test_effort_reaches_a_current_claude_model(self):
+        b = self.body("claude-haiku-5-5", "high")
+        self.assertEqual(b["output_config"], {"effort": "high"})
+        self.assertNotIn("temperature", b)
+        self.assertNotIn("thinking", b)
+
+    def test_none_turns_thinking_off_at_the_lowest_effort(self):
+        b = self.body("claude-haiku-5-5", "none")
+        self.assertEqual((b["thinking"], b["output_config"]), ({"type": "disabled"}, {"effort": "low"}))
+
+    def test_an_older_claude_model_gets_temperature_and_no_effort(self):
+        b = self.body("claude-haiku-4-5", "high")
+        self.assertEqual(b["temperature"], 0)
+        self.assertNotIn("output_config", b)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,21 +42,23 @@ def nosleep():
 
 def read_jsonl(path) -> list[dict]:
     with open(path, encoding="utf-8") as f:
-        return [json.loads(l) for l in f if l.strip()]
+        return [json.loads(line) for line in f if line.strip()]
 
 
 def dev_notes() -> list[dict]:
-    path = ROOT / "public/data/dev_notes.jsonl"
-    if not path.exists():  # the dev notes belong to the company that set the task and are not published
-        raise unittest.SkipTest("dev notes are not part of this repository")
-    return read_jsonl(path)
+    """Synthetic inputs for runner tests, independent of the private dev set."""
+    examples = ("Dx: asthma.", "No fever. Dx: acute tonsillitis.", "Diagnóstico: migraña con aura.", "Dx: gout.")
+    return [{"id": f"sample-{i}", "text": examples[i % len(examples)]} for i in range(40)]
 
 
 class NoProxy(unittest.TestCase):
     """The fake API is on localhost: no proxy variables may get in the way, and no real key may be used."""
 
     def setUp(self) -> None:
-        for var in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        env = mock.patch.dict(os.environ)
+        env.start()
+        self.addCleanup(env.stop)
+        for var in ("ANTHROPIC_API_KEY", "HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
             os.environ.pop(var, None)
         os.environ["NO_PROXY"] = "127.0.0.1,localhost"
         os.environ["OPENAI_API_KEY"] = "sk-" + "x" * 30  # a placeholder long enough to count as a key

@@ -11,10 +11,13 @@ No third-party packages on purpose (see DECISIONS.md entry 1).
 """
 from __future__ import annotations
 
+import http.client
 import json
+import math
 import os
 import socket
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -34,7 +37,7 @@ class Model:
 
 
 # List prices in USD per 1M tokens as published on developers.openai.com and
-# anthropic.com in December 2026.  The chain is probed at run time and the
+# platform.claude.com in December 2026.  The chain is probed at run time and the
 # first model that answers is used, so names that disappear do not matter;
 # override with ICDCODER_MODELS="openai:gpt-6-luna,anthropic:claude-haiku-4-5".
 # A model not listed here is costed at the dearest known price for its
@@ -56,13 +59,19 @@ PRICES: dict[str, Model] = {
         Model("anthropic", "claude-3-5-haiku-latest", 0.80, 4.00),
         Model("anthropic", "claude-haiku-4-5", 1.00, 5.00),
         Model("anthropic", "claude-haiku-4-5-latest", 1.00, 5.00),
+        # current Claude models think adaptively by default and take no temperature
+        Model("anthropic", "claude-haiku-5-5", 0.10, 0.50, reasoning=True),
+        Model("anthropic", "claude-sonnet-5-5", 2.00, 10.00, reasoning=True),
+        Model("anthropic", "claude-opus-5-5", 4.00, 20.00, reasoning=True),
     )
 }
 DEFAULT_CHAIN: tuple[Model, ...] = (
     PRICES["gpt-6-luna"],
+    PRICES["claude-haiku-5-5"],
     PRICES["gpt-5.4-nano"],
     PRICES["gpt-4.1-mini"],
     PRICES["gpt-4o-mini"],
+    PRICES["claude-haiku-4-5"],
     PRICES["claude-haiku-3-5-20241022"],
 )
 
@@ -117,44 +126,83 @@ class Reply:
 
 class Budget:
     """Running spend.  An estimate is reserved before each call and corrected
-    afterwards with the usage the API reports."""
+    afterwards with the usage the API reports.  Shared by the worker threads,
+    so every change is made under a lock."""
 
     def __init__(self, limit_usd: float) -> None:
         self.limit = limit_usd
         self.spent = 0.0
         self.calls = 0
+        self._lock = threading.Lock()
 
     def reserve(self, model: Model, in_tokens: int, out_tokens: int) -> float:
         cost = model.cost(in_tokens, out_tokens)
-        if self.spent + cost > self.limit:
-            raise LLMError("budget", f"${self.spent:.4f} spent, call needs about ${cost:.5f}", model.name)
-        self.spent += cost
-        self.calls += 1
+        with self._lock:
+            if self.spent + cost > self.limit:
+                raise LLMError("budget", f"${self.spent:.4f} spent, call needs about ${cost:.5f}", model.name)
+            self.spent += cost
+            self.calls += 1
         return cost
 
     def correct(self, reserved: float, actual: float) -> None:
-        self.spent += actual - reserved
+        with self._lock:
+            self.spent += actual - reserved
 
 
-OPENAI_CHAT = os.environ.get("ICDCODER_OPENAI_URL", "https://api.openai.com/v1/chat/completions")  # override for tests only
+OPENAI_CHAT = "https://api.openai.com/v1/chat/completions"
 OPENAI_MODELS = "https://api.openai.com/v1/models"
 ANTHROPIC_MESSAGES = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_MODELS = "https://api.anthropic.com/v1/models"
+OPENAI_EMBED = "https://api.openai.com/v1/embeddings"
+EMBED_MODEL = "text-embedding-3-small"
+EMBED_DIMS = 256
+EMBED_PRICE = 0.02  # USD per 1M input tokens
 
 _TRANSIENT = ("rate", "timeout", "transport")
 MAX_CAP_GROWTH = 64  # an empty reply retried with up to this many times the cap
 
 
+def env_proxies() -> dict[str, str]:
+    """Proxies from the environment, either case, with an empty value meaning unset.
+
+    urllib's own reading lets an empty lowercase ``https_proxy`` cancel a set
+    ``HTTPS_PROXY``, and a compose file that passes both through gives exactly
+    that pair when only the uppercase one is set (DECISIONS.md entry 23).
+    """
+    out: dict[str, str] = {}
+    for scheme in ("https", "http"):
+        for name in (f"{scheme}_proxy", f"{scheme.upper()}_PROXY"):
+            value = os.environ.get(name, "").strip()
+            if value:
+                out.setdefault(scheme, value)
+    return out
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Keep credentials and notes on the configured provider endpoint."""
+
+    # Return the response to _request before urllib parses a Location or
+    # constructs a new request carrying the original authentication headers.
+    def http_error_302(self, req, fp, code, msg, headers):
+        return fp
+
+    http_error_301 = http_error_303 = http_error_307 = http_error_308 = http_error_302
+
+
 class Client:
     def __init__(self, budget: Budget, timeout: float = 40.0, retries: int = 2) -> None:
         self.budget = budget
+        self.deadline: float | None = None
+        self.unavailable: frozenset[str] = frozenset()
         self.timeout = timeout
         self.retries = retries
-        # ProxyHandler() with no argument reads HTTPS_PROXY / https_proxy /
-        # NO_PROXY from the environment, as httpx does for the SDKs; the SSL
-        # context honours SSL_CERT_FILE / SSL_CERT_DIR.
+        # Proxies are read by env_proxies(), not by urllib (see there); NO_PROXY
+        # is still honoured by ProxyHandler.  The SSL context honours
+        # SSL_CERT_FILE / SSL_CERT_DIR.
         self.opener = urllib.request.build_opener(
-            urllib.request.ProxyHandler(), urllib.request.HTTPSHandler(context=ssl.create_default_context())
+            urllib.request.ProxyHandler(env_proxies()),
+            urllib.request.HTTPSHandler(context=ssl.create_default_context()),
+            _NoRedirect(),
         )
 
     @staticmethod
@@ -164,17 +212,29 @@ class Client:
 
     # -- transport ----------------------------------------------------------------------
 
+    def _remaining(self) -> float:
+        if self.deadline is None:
+            return self.timeout
+        left = self.deadline - time.monotonic()
+        if left <= 0:
+            raise LLMError("deadline")
+        return min(left, self.timeout)
+
     def _request(self, method: str, url: str, headers: dict[str, str], body: dict | None = None) -> tuple[int, bytes]:
         data = json.dumps(body).encode("utf-8") if body is not None else None
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
-            with self.opener.open(req, timeout=self.timeout) as resp:
-                return resp.status, resp.read()
-        except urllib.error.HTTPError as e:
-            return e.code, e.read()
-        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError) as e:
+            try:
+                response = self.opener.open(req, timeout=self._remaining())
+            except urllib.error.HTTPError as error:
+                response = error
+            with response:
+                if 300 <= response.status < 400:
+                    raise LLMError("redirect", f"HTTP {response.status}")
+                return response.status, response.read()
+        except (http.client.HTTPException, urllib.error.URLError, OSError) as e:
             kind = "timeout" if "timed out" in str(e).lower() or isinstance(e, (socket.timeout, TimeoutError)) else "transport"
-            raise LLMError(kind, str(e)[:200]) from None
+            raise LLMError(kind, type(e).__name__) from None
 
     # -- calls ---------------------------------------------------------------------------
 
@@ -196,13 +256,16 @@ class Client:
         attempt = 0
         cap = max_tokens
         while True:
+            self._remaining()
+            status = None
             reserved = self.budget.reserve(model, in_est, cap)
             try:
                 (status, raw), seconds = self._send(model, messages, cap, system, bare, effort)
                 text, in_tok, out_tok = _parse(model.provider, status, raw)
             except LLMError as e:
-                # assume a failed call still cost its input half: safer than nothing
-                self.budget.correct(reserved, reserved * (0.5 if e.kind in _TRANSIENT else 1.0 if e.kind == "empty" else 0.0))
+                # A timeout or malformed success may have consumed the entire cap.
+                if status is not None and 400 <= status < 500:
+                    self.budget.correct(reserved, 0.0)
                 if e.kind == "empty" and cap < max_tokens * MAX_CAP_GROWTH:
                     # a reasoning model spent the whole cap thinking (the tokens
                     # are billed); ask again with more room
@@ -216,7 +279,7 @@ class Client:
                 attempt += 1
                 time.sleep(1.5 * attempt)
                 continue
-            actual = model.cost(in_tok, out_tok) if in_tok is not None else reserved
+            actual = model.cost(in_tok, out_tok) if in_tok is not None and out_tok is not None else reserved
             self.budget.correct(reserved, actual)
             return Reply(text, in_tok or 0, out_tok or 0, actual, model.name, seconds)
 
@@ -231,7 +294,8 @@ class Client:
     ) -> tuple[tuple[int, bytes], float]:
         t0 = time.monotonic()
         if model.provider == "openai":
-            body: dict = {"model": model.name, "messages": messages, "max_completion_tokens": max_tokens}
+            chat = [{"role": "system", "content": system}, *messages] if system else messages
+            body: dict = {"model": model.name, "messages": chat, "max_completion_tokens": max_tokens}
             if not bare:
                 if model.reasoning:
                     body["reasoning_effort"] = effort
@@ -242,6 +306,12 @@ class Client:
             body = {"model": model.name, "max_tokens": max_tokens, "messages": messages}
             if not bare and not model.reasoning:
                 body["temperature"] = 0
+            if not bare and model.reasoning:
+                # current Claude models take the effort in output_config; "none"
+                # means no up-front thinking at the cheapest level
+                if effort == "none":
+                    body["thinking"] = {"type": "between_tools" if "sonnet" in model.name else "disabled"}
+                body["output_config"] = {"effort": "low" if effort == "none" else effort}
             if system:
                 body["system"] = system
             headers = {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"}
@@ -249,6 +319,40 @@ class Client:
         headers["Accept"] = "application/json"
         url = OPENAI_CHAT if model.provider == "openai" else ANTHROPIC_MESSAGES
         return self._request("POST", url, headers, body), time.monotonic() - t0
+
+    def embed(self, texts: list[str], model: str = EMBED_MODEL, dims: int = EMBED_DIMS) -> list[list[float]]:
+        """OpenAI embeddings for ``texts``, costed like any other call.  Transient
+        failures are retried; anything else raises LLMError."""
+        m = Model("openai", model, EMBED_PRICE, 0.0)
+        est = sum(estimate_tokens(t) for t in texts) + 8 * len(texts)
+        headers = {"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}", "Content-Type": "application/json"}
+        body = {"model": model, "input": texts, "dimensions": dims}
+        for attempt in range(self.retries + 1):
+            self._remaining()
+            reserved = self.budget.reserve(m, est, 0)
+            status, raw = self._request("POST", OPENAI_EMBED, headers, body)
+            try:
+                data = json.loads(raw.decode("utf-8", "replace"))
+            except json.JSONDecodeError:
+                data = {}
+            if status == 200:
+                vectors = _vectors(data, len(texts), dims)
+                usage = data.get("usage")
+                used = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+                if type(used) is int and used > 0:
+                    self.budget.correct(reserved, m.cost(used, 0))
+                return vectors
+            try:
+                _parse("openai", status, raw)
+                kind = "badreply"
+            except LLMError as e:
+                kind = e.kind
+            if 400 <= status < 500:
+                self.budget.correct(reserved, 0.0)
+            if kind not in _TRANSIENT or attempt >= self.retries:
+                raise LLMError(kind, f"embeddings HTTP {status}", model)
+            time.sleep(1.5 * (attempt + 1))
+        raise LLMError("transport", "embeddings retries exhausted", model)
 
     def list_models(self, provider: str) -> list[str]:
         """Model ids the key can reach.  Used by scripts only."""
@@ -260,6 +364,19 @@ class Client:
             )
         _parse_usage_only(status, raw)
         return sorted(m["id"] for m in json.loads(raw)["data"])
+
+
+def _vectors(data: dict, count: int, dims: int) -> list[list[float]]:
+    try:
+        rows = sorted(data["data"], key=lambda row: row["index"])
+        if [r["index"] for r in rows] != list(range(count)):
+            raise ValueError
+        vectors = [r["embedding"] for r in rows]
+        if all(isinstance(v, list) and len(v) == dims and all(math.isfinite(x) for x in v) for v in vectors):
+            return vectors
+    except (KeyError, ValueError, TypeError, OverflowError):
+        raise LLMError("badreply", "invalid embedding data") from None
+    raise LLMError("badreply", "invalid embedding dimensions or values")
 
 
 def _parse_usage_only(status: int, raw: bytes) -> None:
@@ -278,27 +395,30 @@ def _parse(provider: str, status: int, raw: bytes) -> tuple[str, int | None, int
         msg = (str(err.get("message", "")) if isinstance(err, dict) else str(err or ""))[:200]
         low = msg.lower()
         if status in (401, 403):
-            raise LLMError("auth", f"HTTP {status} {msg}")
+            raise LLMError("auth", f"HTTP {status}")
         if status == 404:
-            raise LLMError("missing", f"HTTP 404 {msg}")
-        if status == 429:
-            raise LLMError("rate", f"HTTP 429 {msg}")
+            raise LLMError("missing", "HTTP 404")
+        quota = isinstance(err, dict) and any(w in str(err.get(k, "")).lower() for k in ("type", "code") for w in ("quota", "spend_limit", "billing"))
+        if status == 429 and not quota:
+            raise LLMError("rate", "HTTP 429")
         if status >= 500:
-            raise LLMError("transport", f"HTTP {status} {msg}")
-        if status == 402 or any(w in low for w in ("budget", "quota", "exceed", "insufficient", "billing")):
-            raise LLMError("refused", f"HTTP {status} {msg}")
-        raise LLMError("badreply", f"HTTP {status} {msg}")
+            raise LLMError("transport", f"HTTP {status}")
+        if status == 402 or quota or any(w in low for w in ("budget", "quota", "exceed", "insufficient", "billing", "spend limit")):
+            raise LLMError("refused", f"HTTP {status}")
+        raise LLMError("badreply", f"HTTP {status}")
     try:
         if provider == "openai":
             text = data["choices"][0]["message"]["content"] or ""
-            usage = data.get("usage") or {}
+            usage = data.get("usage", {})
             tokens = (usage.get("prompt_tokens"), usage.get("completion_tokens"))
         else:
             text = "".join(p.get("text", "") for p in data["content"] if p.get("type") == "text")
-            usage = data.get("usage") or {}
+            usage = data.get("usage", {})
             tokens = (usage.get("input_tokens"), usage.get("output_tokens"))
-    except (KeyError, IndexError, TypeError) as e:
-        raise LLMError("badreply", f"unexpected response shape ({e!r})") from None
+    except (KeyError, IndexError, TypeError, AttributeError):
+        raise LLMError("badreply", "unexpected response shape") from None
+    if not isinstance(text, str) or any(t is not None and (type(t) is not int or t < 0) for t in tokens):
+        raise LLMError("badreply", "invalid content or usage")
     if not text.strip():
-        raise LLMError("empty", "finish_reason=" + str((data.get("choices") or [{}])[0].get("finish_reason")))
+        raise LLMError("empty", "no text returned")
     return text, tokens[0], tokens[1]
