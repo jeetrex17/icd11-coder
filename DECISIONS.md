@@ -710,3 +710,10 @@ fell from 128,000 tokens to 6,000 when extraction always returned empty.
 Concurrent requests already in flight can still finish. With more time I
 would test these limits against the grading proxy and have multilingual
 coders review fresh examples before extending the glossary again.
+
+## 28. Numeric evidence, 21 Dec 2026, 19:00 IST
+
+**Commit** `fix: require week context for gestational codes`, based on `694c65e`.
+
+A bare age could match a gestational week and a dose could match a newborn weight, so the local coder now checks the number for nearby week or gestation wording and requires weight context for birth-weight ranges.
+All four offline scores stayed unchanged, and the four unsupported KA21 subcodes disappeared.

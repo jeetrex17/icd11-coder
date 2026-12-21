@@ -126,6 +126,10 @@ class CodeIndex:
             d: dict[str, float] = defaultdict(float)
             for p in phr:
                 for t in p:
+                    # A week threshold in an alias can match as a phrase,
+                    # but its number alone cannot name the diagnosis.
+                    if p is not title and t.isdigit() and "completed" in p and "week" in p:
+                        continue
                     d[t] += self.TITLE_W if p is title else self.ALIAS_W
             own.append(dict(d))
             x: dict[str, float] = defaultdict(float)

@@ -13,6 +13,7 @@ ranked subtrees and every code's score, which become the candidate list.
 """
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -31,6 +32,36 @@ FAR_W = 0.3  # distinguishing words found away from the clause that names the di
 SPEC_MIN = 2.0  # an unnamed, more specific leaf needs at least this much evidence ("left leg DVT" has about 2.3)
 NAME_SHARE = 0.8  # nodes named about as strongly as the best one count as named
 EXTRA_W = 3.0  # weight of phrases supplied by the extraction stage
+
+
+# Check the original wording before tokenisation drops time units. A week
+# mentioned elsewhere must not qualify a different number in the same note.
+_WEEK_COUNT = re.compile(
+    r"\b(?:(before|less than) +)?(\d{2})(?= *(?:/ *40|w[0-6]d|gestation|"
+    r"(?:-|\+[0-6] *|[0-6]/7 *|completed +)?(?:weeks?|wks?|w))\b)"
+    r"|\b(?:gestation(?:al age)?|GA|preterm(?: at)?|born at|week|wk) *(?:[:=] *)?(\d{2})\b"
+    r"(?![ -]*(?:years?|yrs?|y/?o|months?|days?)\b)",
+    re.I,
+)
+_WEEK_TITLE = re.compile(r"(?:(before|less than|at or after) )?(\d+) completed weeks\b")
+_WEIGHT_CONTEXT = re.compile(r"\b(?:birth[ -]?weight|bw)\b|\b\d{3,4} *(?:g|grams?)\b", re.I)
+
+
+def _measurement_supported(title: str, weeks: set[int], bounds: set[int], weight_context: bool) -> bool:
+    # The same bare-number problem occurs with doses such as "500 mg".
+    if "birth weight of newborn," in title and re.search(r"\d+g\b", title):
+        return weight_context
+    if "completed weeks" not in title:
+        return True
+    match = _WEEK_TITLE.search(title)
+    if not match:
+        return True
+    limit = int(match[2])
+    if match[1] in ("before", "less than"):
+        return limit in bounds or any(w < limit for w in weeks)
+    if match[1] == "at or after":
+        return any(w >= limit for w in weeks)
+    return limit in weeks
 
 
 @dataclass
@@ -163,7 +194,14 @@ class LocalCoder:
                 for t in toks:
                     nt.query[t] = max(nt.query.get(t, 0.0), EXTRA_W)
         patient = read_patient(note)
-        hits = self.index.score(nt)
+        counts = _WEEK_COUNT.findall(note)
+        weeks = {int(n or value) for bound, n, value in counts if not bound}
+        bounds = {int(n) for bound, n, _ in counts if bound}
+        weight_context = bool(_WEIGHT_CONTEXT.search(note))
+        hits = {
+            code: hit for code, hit in self.index.score(nt).items()
+            if _measurement_supported(self.mms.nodes[code].title, weeks, bounds, weight_context)
+        }
         by_root: dict[str, list[str]] = defaultdict(list)
         for code in hits:
             if self.mms.is_leaf(code):
@@ -246,6 +284,10 @@ class LocalCoder:
             bar = d(default) if self.mms.is_leaf(default) else 0.0
             best = specific if specific and d(specific) >= bar else default
             alt = default if best != default else specific  # the same condition, other level of detail
+            # Filtering out other week counts can widen the common ancestor.
+            # Keep the unspecified sibling of the supported week as the alternative.
+            if best != default and "completed weeks" in self.mms.nodes[best].title:
+                alt = self.mms.unspecified_child(self.mms.parent[best]) or default
             out.append(Unit(root, score, best, default, specific, [(c, hits[c].full) for c in ranked], alt))
         out.sort(key=lambda u: -u.score)
         for u in out:
