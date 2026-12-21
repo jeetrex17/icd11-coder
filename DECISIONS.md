@@ -631,3 +631,33 @@ and qualifiers such as “with” and “without”. The glossary uses explicit
 diagnoses and selected confirmation phrases. Ambiguous translations and
 free-form narratives remain important sources of errors. A useful next
 check would be independent review by multilingual clinical coders.
+
+## 26. Multilingual fallback and limited model availability, 21 Dec 2026, 17:34 IST
+
+**Commit** `fix: improve multilingual fallback`, based on `8108af5`.
+
+I kept the manual-review placeholder when the text does not support a
+diagnosis. The previous Docker rehearsal returned it 18 times in 300 rows.
+All 18 came from non-English notes. Substituting arbitrary diagnoses would
+hide the misses. Instead I expanded complete diagnosis phrases, normalised
+digits and Arabic marks during matching, and guarded family and uncertain
+statements. The tests include near-identical positive and negative cases.
+
+The offline score on 218 synthetic notes rose from 59.5 to 60.0. Non-English
+first matches rose from 4 to 7 of 56 and standalone placeholders fell from
+18 to 16. The supplied dev score stayed at 72.5/75. On a separate 120-note
+synthetic set the score stayed at 55.3/100. I inspected examples during
+development. On 42 additional synthetic notes written separately without
+using the glossary, first matches rose from 9 to 11. Of 37 non-English
+examples there, only 9 matched first. This remains a major limitation.
+
+After saving all local predictions, the model queue now prioritises nonempty
+notes with no specific match. Output stays in input order. In a simulation
+using saved responses from an earlier model run, allowing only 75 of 300
+upgrades gave 206 first matches versus 195 in input order on the same
+local predictions. Both reached 259 when all 300 upgrades were allowed.
+This replay fixes the number of completed notes. It cannot measure actual
+costs, latency or current model quality.
+
+I would next have fluent clinical coders assess ambiguous and conflicting
+findings, and measure the queue under realistic proxy and budget limits.

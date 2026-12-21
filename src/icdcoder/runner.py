@@ -135,8 +135,10 @@ class Runner:
 
     def _work(self, note: dict) -> tuple[dict, Decision]:
         with self._lock:
-            self.coder.notes_left = max(0, self.coder.notes_left - 1)
             fallback = self._rows[note["id"]]["codes"]
+            if self.stopped is not None:
+                return note, Decision(fallback, "local", why="model path stopped", ok=False)
+            self.coder.notes_left = max(0, self.coder.notes_left - 1)
         try:
             return note, self.coder.decide(note["text"], exclude=note.get("exclude"))
         except LLMError as e:
@@ -185,8 +187,15 @@ class Runner:
 
     def _upgrade(self, notes: list[dict], deadline: float) -> int:
         upgraded = 0
-        self.coder.notes_left = len(notes)
-        it = iter(notes)
+
+        # A capped run can stop mid-queue. Give notes without a usable
+        # local answer the first attempts. Keep disk order independent.
+        def priority(note: dict) -> bool:
+            return self._rows[note["id"]]["codes"] != ["QF4Z"]
+
+        queue = sorted((n for n in notes if n["text"].strip()), key=priority)
+        self.coder.notes_left = len(queue)
+        it = iter(queue)
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             pending: set[Future] = set()
             while True:
