@@ -138,6 +138,8 @@ def main() -> int:
     ap.add_argument("--budget", type=float, default=0.20)
     ap.add_argument("--ledger", default=os.environ.get("ICDCODER_LEDGER", str(ROOT / "runs/spend.jsonl")))
     ap.add_argument("--replace", action="store_true", help="overwrite the output file instead of adding what is missing")
+    ap.add_argument("--effort", default="low", help="reasoning effort; 'none' turns off a Claude model's up-front thinking")
+    ap.add_argument("--prefix", default="held", help="note id prefix, so a set from another writer keeps its own ids")
     ap.add_argument("--only", default="", help="comma-separated ids to write again (the rest are kept)")
     a = ap.parse_args()
     parts = [int(x) for x in a.n.split("/")]
@@ -178,7 +180,7 @@ def main() -> int:
 
     def write(i: int) -> None:
         code, sl, group, style, language, region = plan[i]
-        nid = f"held-{i:03d}"
+        nid = f"{a.prefix}-{i:03d}"
         if nid in have or (again and nid not in again):
             return
         node = mms.nodes[code]
@@ -215,7 +217,7 @@ def main() -> int:
             region=region,
         )
         try:
-            r = client.complete(PRICES[a.model], [{"role": "user", "content": prompt}], 3000, system=SYSTEM, effort="low")
+            r = client.complete(PRICES[a.model], [{"role": "user", "content": prompt}], 3000, system=SYSTEM, effort=a.effort)
             obj = json_object(r.text)
             text = str(obj.get("text", "")).strip()
             if words(text) < 8:
@@ -243,7 +245,7 @@ def main() -> int:
             )
 
     t0 = time.monotonic()
-    todo = [i for i in range(len(plan)) if f"held-{i:03d}" not in have and (not again or f"held-{i:03d}" in again)]
+    todo = [i for i in range(len(plan)) if f"{a.prefix}-{i:03d}" not in have and (not again or f"{a.prefix}-{i:03d}" in again)]
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(write, todo))
     rows.sort(key=lambda r: r["id"])

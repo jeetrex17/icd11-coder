@@ -103,7 +103,7 @@ class CodeIndex:
     FULL_W = 1.5  # when the whole title or alias matched
     PHRASE_DECAY = (0.5, 0.25)  # a phrase on an ancestor, seen from a descendant
     STRONG_W = 1.0  # naming evidence
-    WEAK_W = 0.3  # word overlap and partial phrases
+    WEAK_W = 0.45  # word overlap and partial phrases
 
     def __init__(self, mms: MMS, aliases: Mapping[str, Iterable[str]] | None = None) -> None:
         self.mms = mms

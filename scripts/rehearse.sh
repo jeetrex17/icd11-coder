@@ -15,9 +15,28 @@ set -eu
 BUNDLE=$1
 NOTES=$2
 MODE=${3:-no-key}
+case "$NOTES" in
+  /*) ;;
+  *) NOTES="$PWD/$NOTES" ;;
+esac
+case "$MODE" in
+  no-key|with-key|proxied) ;;
+  *) echo "Unknown rehearsal mode" >&2; exit 2 ;;
+esac
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-HERE=$(cd "$(dirname "$0")/.." && pwd)
+export COMPOSE_PROJECT_NAME="rehearsal-$$-$(basename "$WORK" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
+
+cleanup_rehearsal_containers() {
+    # Compose down may leave stopped one-off containers with their environment.
+    docker container ls -aq --filter status=exited \
+        --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" \
+        --filter "label=com.docker.compose.service=coder" |
+        while read -r id; do
+            docker container rm "$id" >/dev/null || echo "Could not remove $id" >&2
+        done
+    docker compose down >/dev/null 2>&1 || echo "Compose cleanup failed" >&2
+}
 
 git clone -q "$BUNDLE" "$WORK/repo"
 cd "$WORK/repo"
@@ -30,6 +49,7 @@ echo "build: $(( $(date +%s) - START ))s, image $(docker image ls sugen-icd11-co
 
 mkdir -p in out
 cp "$NOTES" in/notes.jsonl
+trap 'cleanup_rehearsal_containers; rm -rf "$WORK"' EXIT
 START=$(date +%s)
 case "$MODE" in
   no-key)
@@ -41,20 +61,32 @@ case "$MODE" in
 esac
 echo "run: $(( $(date +%s) - START ))s"
 sed -E 's/(sk-|key-)[A-Za-z0-9_-]+/\1***/g' "$WORK/run.log" | tail -4
-docker compose rm -fsv coder > /dev/null 2>&1 || true
 
-python3 - "$WORK/repo" <<'EOF'
-import json, sys
-repo = sys.argv[1]
-mms = {r["code"].upper() for r in json.load(open(f"{repo}/public/data/mms-2026-01.json"))}
-want = [json.loads(l)["id"] for l in open(f"{repo}/in/notes.jsonl", encoding="utf-8") if l.strip()]
-seen, bad = {}, 0
-for line in open(f"{repo}/out/predictions.jsonl", encoding="utf-8"):
-    if line.strip():
-        r = json.loads(line)
-        seen.setdefault(r["id"], r.get("codes") or [])
-missing = [i for i in want if i not in seen]
-for pid, codes in seen.items():
-    bad += len(codes) > 3 or not codes or any(str(c).split("&")[0].split("/")[0].upper() not in mms for c in codes)
-print(f"contract: {len(want)} notes, {len(seen)} answered, {len(missing)} missing, {bad} lines with an invalid or empty code list -> {'OK' if not missing and not bad else 'FAIL'}")
+python3 - <<'EOF'
+import json
+from collections import Counter
+
+def rows(path):
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+with open("public/data/mms-2026-01.json", encoding="utf-8") as f:
+    mms = {r["code"].upper() for r in json.load(f)}
+
+def valid(codes):
+    return isinstance(codes, list) and 1 <= len(codes) <= 3 and all(
+        isinstance(c, str) and c.split("&")[0].split("/")[0].strip().upper() in mms for c in codes
+    )
+
+want = {r["id"] for r in rows("in/notes.jsonl")}
+predictions = rows("out/predictions.jsonl")
+seen = Counter(r["id"] for r in predictions)
+missing = len(want - seen.keys())
+unexpected = len(seen.keys() - want)
+duplicates = len(predictions) - len(seen)
+bad = sum(not valid(r.get("codes")) for r in predictions)
+failed = bool(missing or unexpected or duplicates or bad or not want)
+print(f"contract: {len(want)} notes, {len(seen)} answered, {missing} missing, {unexpected} unexpected, "
+      f"{duplicates} duplicate ids, {bad} invalid code lists -> {'FAIL' if failed else 'OK'}")
+raise SystemExit(int(failed))
 EOF

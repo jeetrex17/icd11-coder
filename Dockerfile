@@ -21,6 +21,9 @@ from icdcoder import Coder, CodeIndex, LocalCoder, MMS\
 ; coder = Coder(mms, LocalCoder(mms, CodeIndex(mms, load_aliases(sorted(Path('data/aliases').glob('*.jsonl'))))))\
 ; codes = coder.decide('28M with fever and a sore throat. Dx: acute tonsillitis.').codes\
 ; assert len(mms) == 18375 and codes and all(c in mms for c in codes), codes\
+; from icdcoder.embed import EmbedIndex\
+; e = EmbedIndex('data/embed')\
+; assert len(e.codes) > 20000 and all(c in mms for c in e.codes[:500]), len(e.codes)\
 ; print('build check ok:', codes)"
 
 ENTRYPOINT ["python", "-m", "icdcoder"]

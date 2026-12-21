@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""A minimal HTTP CONNECT proxy for testing the graded path offline.
+"""A minimal HTTP CONNECT proxy for testing the graded network path.
 
     python3 scripts/tiny_proxy.py 8899
+
+By default it listens only on loopback. If Docker cannot reach that address,
+use --bind with the host address of a trusted Docker interface.
 
 The grading box reaches the model API only through an HTTPS proxy.  This is
 the smallest such proxy (tunnels only, no caching, no TLS interception) so
@@ -10,9 +13,12 @@ there.  Standard library only.
 """
 from __future__ import annotations
 
+import argparse
 import socket
-import sys
 import threading
+
+ALLOWED = frozenset({"api.openai.com:443", "api.anthropic.com:443"})
+MAX_HEADER_BYTES = 16384
 
 
 def pipe(src: socket.socket, dst: socket.socket) -> None:
@@ -37,25 +43,29 @@ def handle(client: socket.socket, log: list[str], lock: threading.Lock) -> None:
         client.settimeout(30)
         req = b""
         while b"\r\n\r\n" not in req:
-            chunk = client.recv(65536)
+            chunk = client.recv(4096)
             if not chunk:
                 return
             req += chunk
+            if len(req) > MAX_HEADER_BYTES:
+                client.sendall(b"HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Length: 0\r\n\r\n")
+                return
         first = req.split(b"\r\n", 1)[0].decode("latin-1")
-        method, target = first.split(" ")[0], first.split(" ")[1]
-        if method != "CONNECT":
-            client.sendall(b"HTTP/1.1 501 Not Implemented\r\nContent-Length: 0\r\n\r\n")
+        parts = first.split()
+        if len(parts) != 3 or parts[0] != "CONNECT" or parts[1] not in ALLOWED:
+            client.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
             return
+        target = parts[1]
         host, port = target.rsplit(":", 1)
         with lock:
             log.append(target)
-        upstream = socket.create_connection((host, int(port)), timeout=30)
-        client.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
-        client.settimeout(None)
-        upstream.settimeout(None)
-        t = threading.Thread(target=pipe, args=(upstream, client), daemon=True)
-        t.start()
-        pipe(client, upstream)
+        with socket.create_connection((host, int(port)), timeout=30) as upstream:
+            client.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+            client.settimeout(None)
+            upstream.settimeout(None)
+            t = threading.Thread(target=pipe, args=(upstream, client), daemon=True)
+            t.start()
+            pipe(client, upstream)
     except OSError as e:
         with lock:
             log.append(f"error {e}")
@@ -64,12 +74,15 @@ def handle(client: socket.socket, log: list[str], lock: threading.Lock) -> None:
 
 
 def main() -> int:
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8899
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("port", type=int, nargs="?", default=8899)
+    parser.add_argument("--bind", default="127.0.0.1")
+    args = parser.parse_args()
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(("0.0.0.0", port))
+    srv.bind((args.bind, args.port))
     srv.listen(64)
-    print(f"tiny_proxy listening on {port}", flush=True)
+    print(f"tiny_proxy listening on {args.bind}:{args.port}", flush=True)
     log: list[str] = []
     lock = threading.Lock()
     while True:

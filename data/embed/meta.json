@@ -1,0 +1,6 @@
+{
+ "model": "text-embedding-3-small",
+ "dims": 256,
+ "rows": 23948,
+ "source": "MMS titles + data/aliases except two rejoined WHO terms (1F45, 9C40.A0)"
+}

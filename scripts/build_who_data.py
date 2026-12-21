@@ -221,6 +221,12 @@ def parse_tabulation(path: Path) -> dict[str, dict]:
     return out
 
 
+def inclusion_terms(parts: list[str], definition: str) -> list[str]:
+    """Join wrapped PDF lines only when the entire term repeats the definition."""
+    joined = " ".join(parts)
+    return [joined] if len(parts) > 1 and joined.casefold() == definition.casefold() else parts
+
+
 def main(argv: list[str]) -> int:
     src = Path(argv[1])
     out_dir = Path(argv[2]) if len(argv) > 2 else ROOT / "data"
@@ -244,7 +250,7 @@ def main(argv: list[str]) -> int:
             row = {
                 "code": code,
                 "definition": " ".join(e["definition"]),
-                "inclusions": e["inclusions"],
+                "inclusions": inclusion_terms(e["inclusions"], " ".join(e["definition"])),
                 "elsewhere": e["elsewhere"],
                 "coding_note": " ".join(e["coding_note"]),
             }

@@ -860,8 +860,7 @@
 {"code": "1F41", "alias": "when mixed with Plasmodium vivax", "src": "who-exclusion"}
 {"code": "1F41", "alias": "when mixed with Plasmodium vivax", "src": "who-exclusion"}
 {"code": "1F42", "alias": "when mixed with Plasmodium malariae", "src": "who-exclusion"}
-{"code": "1F45", "alias": "clinically diagnosed malaria without parasitological", "src": "who-inclusion"}
-{"code": "1F45", "alias": "confirmation", "src": "who-inclusion"}
+{"code": "1F45", "alias": "clinically diagnosed malaria without parasitological confirmation", "src": "who-inclusion"}
 {"code": "1F50", "alias": "Encephalitis due to Acanthamoeba", "src": "who-exclusion"}
 {"code": "1F50", "alias": "Keratoconjunctivitis due to Acanthamoeba", "src": "who-exclusion"}
 {"code": "1F51.0", "alias": "Infection due to Trypanosoma brucei gambiense", "src": "who-inclusion"}
@@ -5892,8 +5891,7 @@
 {"code": "9C40.8", "alias": "Autosomal dominant optic atrophy and cataract", "src": "who-exclusion"}
 {"code": "9C40.9", "alias": "Glaucomatous optic atrophy", "src": "who-inclusion"}
 {"code": "9C40.9", "alias": "Glaucomatous optic neuropathy", "src": "who-exclusion"}
-{"code": "9C40.A0", "alias": "Optic disc swelling that results from increased intracranial", "src": "who-inclusion"}
-{"code": "9C40.A0", "alias": "pressure", "src": "who-inclusion"}
+{"code": "9C40.A0", "alias": "Optic disc swelling that results from increased intracranial pressure", "src": "who-inclusion"}
 {"code": "9C42", "alias": "Disorders of optic tracts, geniculate nuclei and optic radiations", "src": "who-inclusion"}
 {"code": "9C61.0", "alias": "capsular glaucoma with pseudoexfoliation of lens", "src": "who-exclusion"}
 {"code": "9C61.23", "alias": "ghost cell glaucoma", "src": "who-inclusion"}

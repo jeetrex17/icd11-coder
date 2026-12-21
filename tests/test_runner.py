@@ -6,7 +6,9 @@ import io
 import json
 import os
 import tempfile
+import time
 import unittest
+from concurrent.futures import FIRST_COMPLETED, wait
 from pathlib import Path
 from unittest import mock
 
@@ -36,7 +38,7 @@ def contract(notes_path: Path, pred_path: Path, valid: set[str]) -> list[str]:
 class TestCli(NoProxy):
     def setUp(self):
         super().setUp()
-        self.tmp = Path(tempfile.mkdtemp())
+        self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.notes = self.tmp / "notes.jsonl"
         with open(self.notes, "w", encoding="utf-8") as f:
             for n in dev_notes()[:12]:
@@ -61,6 +63,48 @@ class TestCli(NoProxy):
     def test_empty_text_and_unicode_survive(self):
         self.assertEqual(self.run_cli("--no-llm"), 0)
 
+    def test_no_probe_if_local_pass_uses_up_the_deadline(self):
+        with mock.patch.object(Client, "complete", side_effect=llm.LLMError("auth")) as call:
+            self.run_cli("--time-limit", "0")
+        call.assert_not_called()
+
+    def test_fallback_is_complete_before_first_probe_and_probe_is_bounded(self):
+        def check(client, model, *args, **kwargs):
+            self.assertEqual(contract(self.notes, self.tmp / "pred.jsonl", self.valid), [])
+            self.assertLessEqual(client.timeout, 10)
+            self.assertEqual(client.retries, 0)
+            self.assertLessEqual(client.deadline, start + 60)
+            raise llm.LLMError("auth")
+
+        start = time.monotonic()
+        with mock.patch.object(Client, "complete", autospec=True, side_effect=check) as call:
+            self.run_cli("--time-limit", "55", "--models", f"openai:{MODEL.name}")
+        call.assert_called_once()
+
+    def test_non_scalar_and_missing_ids_cannot_block_the_rest_of_the_file(self):
+        self.notes.write_text('{}\n{"id": []}\n{"id": {}}\n{"id": null}\n{"id": 1}\n{"id": "1"}\n')
+        self.assertEqual([n["id"] for n in cli.read_notes(self.notes)], [1, "1"])
+
+    def test_a_damaged_input_file_does_not_stop_the_run(self):
+        # a byte-order mark, a line that is not JSON, a line that is not an object, a repeated id,
+        # a missing text, a text that is not a string, and bytes that are not UTF-8
+        with open(self.notes, "wb") as f:
+            f.write(b'\xef\xbb\xbf{"id": "a", "text": "Dx: acute tonsillitis"}\n')
+            f.write(b'not json\n[1, 2]\n{"id": "a", "text": "again"}\n')
+            f.write(b'{"id": "b"}\n{"id": "c", "text": null}\n{"id": 7, "text": 12}\n')
+            f.write(b'{"id": "d", "text": "gout \xff\xfe left big toe"}\n')
+        said: list[str] = []
+        notes = cli.read_notes(self.notes, said.append)
+        self.assertEqual([n["id"] for n in notes], ["a", "b", "c", 7, "d"])
+        self.assertEqual(notes[0]["text"], "Dx: acute tonsillitis")
+        self.assertIn("3 line(s) skipped", said[0])
+        out = self.tmp / "damaged.jsonl"
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cli.main([str(self.notes), str(out), "--no-llm"]), 0)
+        rows = read_jsonl(out)
+        self.assertEqual([r["id"] for r in rows], ["a", "b", "c", 7, "d"])
+        self.assertTrue(all(1 <= len(r["codes"]) <= 3 and all(c in self.valid for c in r["codes"]) for r in rows))
+
     def test_a_dead_model_path_still_answers_every_note(self):
         with mock.patch.object(llm, "OPENAI_CHAT", "http://127.0.0.1:9/v1/chat/completions"):
             with nosleep(), contextlib.redirect_stderr(io.StringIO()):
@@ -76,7 +120,18 @@ class TestCli(NoProxy):
         with mock.patch.dict("os.environ", {"ICDCODER_LEDGER": str(ledger)}):
             os.environ["ICDCODER_LEDGER"] = str(ledger)
             self.run_cli("--no-llm")
-        # --no-llm makes no calls, so nothing to ledger; with a probe that fails there is nothing either
+            self.assertFalse(ledger.exists())
+            api = FakeAPI().start()
+            self.addCleanup(api.stop)
+            with mock.patch.object(llm, "OPENAI_CHAT", api.url):
+                self.notes.write_text('{"id":"1","text":"asthma"}\n')
+                self.run_cli("--no-semantic", "--no-extract")
+                api.mode = "auth"
+                self.run_cli("--models", f"openai:{MODEL.name}")
+        first, second = read_jsonl(ledger)
+        self.assertEqual(first["calls"], 2)  # probe + single selection
+        self.assertEqual(second["calls"], 1)  # probe only
+        self.assertIsNone(second["model"])
 
 
 class TestProbeAndRunner(NoProxy):
@@ -104,8 +159,42 @@ class TestProbeAndRunner(NoProxy):
         self.assertIsNone(model)
         self.assertIn("refused", " ".join(tried))
 
+    def test_errors_do_not_echo_provider_text_or_recompute_fallback(self):
+        client = Client(Budget(0.05))
+        error = llm.LLMError("auth", "sensitive echo")
+        with mock.patch.object(client, "complete", side_effect=error):
+            _, tried = probe(client, (MODEL,))
+        self.assertNotIn(error.detail, str(tried))
+        self.coder.attach_model(client, MODEL)
+        log = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(self.coder, "decide", side_effect=error):
+            with mock.patch.object(self.coder.local, "predict", return_value=["CA23.32"]) as predict:
+                summary = Runner(self.coder, Path(d) / "pred.jsonl", log=log).run(self.notes[:1])
+            predict.assert_called_once()
+            self.assertNotIn(error.detail, str(summary) + log.getvalue())
+            self.assertEqual(summary["stopped"], "auth")
+
+    def test_idle_polls_do_not_reset_the_failure_streak(self):
+        def intermittent(pending, **kwargs):
+            nonlocal idle
+            idle = not idle
+            if idle:
+                return set(), pending
+            done, remaining = wait(pending, return_when=FIRST_COMPLETED)
+            first = done.pop()
+            return {first}, remaining | done
+
+        idle = False
+        self.coder.attach_model(Client(Budget(0.05)), MODEL)
+        with tempfile.TemporaryDirectory() as d, mock.patch("icdcoder.runner.wait", side_effect=intermittent):
+            with mock.patch.object(self.coder, "decide", side_effect=RuntimeError("bad response")):
+                summary = Runner(self.coder, Path(d) / "pred.jsonl", workers=1).run(self.notes)
+            self.assertEqual(summary["stopped"], "8 failures in a row")
+
     def test_circuit_breaker_stops_after_eight_failures_in_a_row_and_every_note_is_still_answered(self):
         self.api.mode = "garbage"  # not fatal, so every note fails on its own
+        # enough notes that the breaker, not the end of the input, stops the run
+        self.notes = [{"id": n["id"], "text": n["text"]} for n in dev_notes()[:40]]
         client = Client(Budget(0.50), timeout=5, retries=0)
         self.coder.attach_model(client, MODEL)
         with tempfile.TemporaryDirectory() as d:
@@ -121,9 +210,50 @@ class TestProbeAndRunner(NoProxy):
             self.assertEqual(ids, [n["id"] for n in self.notes])  # in input order, none missing
             codes = [r["codes"] for r in rows]
             self.assertTrue(all(1 <= len(c) <= 3 and all(x in self.mms for x in c) for c in codes))
-            # four calls per failing note without the breaker (two stages, each retried bare): far fewer happened
-            self.assertLessEqual(s["calls"], 4 * len(self.notes) - 4)
+            # four calls per failing note without the breaker (two stages, each retried bare);
+            # it trips after eight, and at most four more notes are already in flight
+            self.assertLessEqual(s["calls"], 4 * (8 + 4))
             self.assertGreaterEqual(s["calls"], 8)
+
+    def test_empty_slots_are_filled_with_the_residual_twin_and_the_next_picks(self):
+        self.api.reply = '{"codes": ["8E22.Z"], "why": "test"}'
+        self.coder.attach_model(Client(Budget(0.50), timeout=5), MODEL)
+        d = self.coder.decide(self.notes[0]["text"])
+        self.assertEqual(d.codes[0], "8E22.Z")  # the model's answer stays first
+        self.assertIn("8E22.Y", d.codes)
+        self.assertEqual(len(d.codes), 3)
+        self.assertEqual(len(set(d.codes)), 3)
+
+    def test_a_second_opinion_takes_the_second_slot_and_never_the_first(self):
+        self.addCleanup(setattr, self.coder, "second", None)
+        self.api.reply = '{"codes": ["8E22.Z"], "why": "first"}'
+        self.api.by_model = {"gpt-4o-mini": '{"codes": ["CA23.32", "8E22.Z"], "why": "second"}'}
+        self.coder.attach_model(Client(Budget(0.50), timeout=5), MODEL)
+        self.coder.second, self.coder.second_spent = PRICES["gpt-4o-mini"], 0.0
+        d = self.coder.decide(self.notes[0]["text"])
+        self.assertEqual(d.codes, ["8E22.Z", "CA23.32", "8E22.Y"])
+        self.assertEqual(d.second, "CA23.32")
+        self.assertGreater(self.coder.second_spent, 0)
+
+    def test_a_second_opinion_that_agrees_fails_or_is_out_of_allowance_changes_nothing(self):
+        self.addCleanup(setattr, self.coder, "second", None)
+        self.api.reply = '{"codes": ["8E22.Z"], "why": "first"}'
+        self.coder.attach_model(Client(Budget(0.50), timeout=5), MODEL)
+        plain = self.coder.decide(self.notes[0]["text"]).codes
+        self.coder.second, self.coder.second_spent = PRICES["gpt-4o-mini"], 0.0
+        self.assertEqual(self.coder.decide(self.notes[0]["text"]).codes, plain)  # it agrees
+        self.api.by_model = {"gpt-4o-mini": "not json at all"}
+        self.assertEqual(self.coder.decide(self.notes[0]["text"]).codes, plain)  # it fails
+        self.api.by_model = {"gpt-4o-mini": '{"codes": ["CA23.32"]}'}
+        self.coder.second_spent = self.coder.second_allowance
+        n = len(self.api.requests)
+        self.assertEqual(self.coder.decide(self.notes[0]["text"]).codes, plain)  # nothing left for it
+        self.assertEqual(len(self.api.requests) - n, 2)  # extraction and selection only
+        self.coder.second_spent, self.coder.notes_left = 0.0, 300  # 300 notes to go need more than is left
+        self.addCleanup(setattr, self.coder, "notes_left", 0)
+        n = len(self.api.requests)
+        self.assertEqual(self.coder.decide(self.notes[0]["text"]).codes, plain)
+        self.assertEqual(len(self.api.requests) - n, 2)
 
     def test_model_answers_replace_the_lexical_ones_and_cost_is_counted(self):
         client = Client(Budget(0.50), timeout=5)

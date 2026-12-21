@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from .local import Unit
+from .local import Analysis, Unit
 from .mms import MMS
 
 
@@ -32,3 +32,11 @@ def outline(mms: MMS, units: list[Unit], scores: Mapping[str, float], max_codes:
                 break
             lines.append("  " * (len(mms.path(c)) - 1) + f"{c} {mms.nodes[c].title}" + (tag if i == 0 else ""))
     return "\n".join(lines), len(lines)
+
+def selection_outline(mms: MMS, analysis: Analysis, semantic: list[str], max_codes: int = 220) -> str:
+    """Use the same truncation, promotion and background rules for inference and replay."""
+    scores = {c: hit.full for c, hit in analysis.hits.items()}
+    top = max(scores.values(), default=0.0) + 1.0
+    boosted = {**scores, **dict.fromkeys(semantic, top)}
+    shown = [u for u in analysis.units if not u.background] or analysis.units
+    return outline(mms, shown, boosted, max_codes=max_codes, max_unit=28)[0]

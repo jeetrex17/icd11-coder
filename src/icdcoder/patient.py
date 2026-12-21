@@ -44,11 +44,11 @@ _AGE_HEAD = re.compile(_NOT_AGE + r"(?<!for )(?P<age>\d{1,2})\s*(?P<unit>years?|
 _AGED = re.compile(r"\b(?:aged|age)\s+(?:is|of)?\s*:?\s*(?P<age>\d{1,2})\b", re.IGNORECASE)
 _OF_AGE = re.compile(r"\b(?:gentleman|lady|man|woman|male|female)\s+(?:aged|of)\s+(?P<age>\d{1,2})\b", re.IGNORECASE)
 _AGE_WORDS = re.compile(
-    r"\b(?:he|she|the (?:boy|girl|baby|child|patient|client)|baby|patient)\s+(?:is|was|turns)\s+(?P<n1>" + _NUMS + r")(?P<m1>\s+months?)?(?!\s*(?:weeks?|days?|times|puffs|kilos|kg|hours?))"
+    r"\b(?:he|she|the (?:boy|girl|baby|child|patient|client)|baby|patient)\s+(?:is|was|turns)\s+(?P<n1>" + _NUMS + r")\b(?P<m1>\s+months?)?(?!\s*(?:weeks?|days?|times|puffs|kilos|kg|hours?))"
     r"|\b(?:I'm|I am)\s+(?P<n2>" + _NUMS + r")(?P<m2>\s+months?)?\s+(?:now\b|years? old\b)"
     r"|\b(?:age|aged)\s+(?:is|of)?\s*(?P<n3>" + _NUMS + r")\b"
     r"|\b(?P<n4>" + _NUMS + r")[-\s]*(?:years?|yrs?)[-\s]+old\b",
-    re.IGNORECASE,
+    re.IGNORECASE | re.ASCII,  # English number words must be valid _NUM keys.
 )
 _PREG_YES = re.compile(
     r"\bpr[ée]gnant|pregnancy|\bANC\b|antenatal|\bG\s?\d\s?P\s?\d\b|gravid|\b\d{1,2}\s*/\s*40\b|gestation",

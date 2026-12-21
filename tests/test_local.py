@@ -6,9 +6,7 @@ import unittest
 from common import build
 
 from icdcoder.candidates import outline
-from icdcoder.local import Unit
 from icdcoder.prompts import fill, json_object, strings
-from icdcoder.text import read_note
 
 
 class TestLexicalCoder(unittest.TestCase):
@@ -29,6 +27,25 @@ class TestLexicalCoder(unittest.TestCase):
         for text, code in cases.items():
             with self.subTest(text=text):
                 self.assertEqual(self.codes(text)[0], code)
+
+    def test_unspecified_answer_keeps_its_other_specified_twin(self):
+        note = "Dx: acute tonsillitis. Fatigue and cough. Fever."
+        codes = self.codes(note)
+        self.assertEqual(codes, self.local.analyse(note).predict())
+        self.assertEqual(codes[0], "CA03.Z")
+        self.assertIn("CA03.Y", codes)
+
+    def test_plain_words_for_common_conditions_find_their_family(self):
+        # their ICD-11 titles say "Bacterial cellulitis, erysipelas or
+        # lymphangitis", "Zoster", "Strain or sprain of ankle" (DECISIONS.md entry 25)
+        cases = {
+            "58M R lower leg red, hot, swollen x3d. Dx: cellulitis R leg. Flucloxacillin.": "1B70",
+            "71M painful vesicular rash L T6 dermatome. Shingles. Acyclovir.": "1E91",
+            "Twisted R ankle playing football. Sprained ankle. RICE.": "ND14.7",
+        }
+        for text, prefix in cases.items():
+            with self.subTest(text=text):
+                self.assertTrue(self.codes(text)[0].startswith(prefix), self.codes(text))
 
     def test_detail_in_the_same_sentence_decides_the_level(self):
         self.assertEqual(self.codes("This is chickenpox, and it looks uncomplicated. Calamine lotion.")[0], "1E90.0")
@@ -94,6 +111,26 @@ class TestModelPathPlumbing(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.mms, cls.index, cls.local, cls.coder = build()
+
+    def test_a_promoted_code_is_inside_the_candidate_list_and_does_not_change_the_first_pick(self):
+        # 5D46 shares no word with this note, so lexical retrieval never offers it
+        note = "34F seen after surgery, tired, low BP. Dx: acute tonsillitis."
+        plain = self.local.analyse(note)
+        self.assertNotIn("5D46", [u.root for u in plain.units])
+        an = self.local.analyse(note, promote=["5D46", "nonsense"])
+        roots = [u.root for u in an.units]
+        self.assertEqual(roots[0], plain.units[0].root)
+        self.assertLessEqual(roots.index("5D46"), 2)
+        self.assertEqual(len(roots), len(set(roots)))
+        text, _ = outline(self.mms, an.units, {}, max_codes=220)
+        self.assertIn("5D46 ", text)
+
+    def test_the_residual_twin_is_the_other_residual_sibling(self):
+        self.assertEqual(self.mms.residual_twin("8E22.Z"), ["8E22.Y"])
+        self.assertEqual(self.mms.residual_twin("8E22.Y"), ["8E22.Z"])
+        self.assertEqual(self.mms.residual_twin("CA03.Z"), ["CA03.Y"] if "CA03.Y" in self.mms else [])
+        self.assertEqual(self.mms.residual_twin("RA01"), [])
+        self.assertEqual(self.mms.residual_twin("nope"), [])
 
     def test_valid_forces_down_to_the_no_detail_code_and_keeps_categories(self):
         self.assertEqual(self.coder.valid(["CA23", "1B20.2", "CA23.32", "not a code", "MA12"]), ["CA23.32", "1B20.2", "MA12"])

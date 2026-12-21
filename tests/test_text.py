@@ -22,10 +22,18 @@ class TestTerms(unittest.TestCase):
         self.assertEqual(terms("infections"), ["infection"])
         self.assertEqual(terms("sinusitis"), ["sinusitis"])  # not folded to "sinusiti"
 
+    def test_accented_words_use_the_same_tokens_as_ascii(self):
+        self.assertEqual(terms("Behçet disease"), terms("Behcet disease"))
+        self.assertEqual(terms("Guillain-Barré"), terms("Guillain-Barre"))
+
 
 class TestContext(unittest.TestCase):
     def test_the_assessment_outweighs_the_history(self):
         self.assertGreater(w("A: Pneumonia. P: amoxicillin.", "pneumonia"), w("PMH: pneumonia in 2019.", "pneumonia"))
+
+    def test_narrative_conclusion_cues(self):
+        self.assertGreater(w("This looks like asthma.", "asthma"), w("Cousin has asthma.", "asthma"))
+        self.assertFalse(any(read_note("Infection of unknown origin.").bg))
 
     def test_a_stable_comorbidity_is_background_however_it_is_worded(self):
         for text in (
@@ -35,6 +43,8 @@ class TestContext(unittest.TestCase):
             "HTN controlled.",
             "Well controlled diabetes on metformin.",
             "PMH: asthma.",
+            "PMH: diagnosis of asthma.",
+            "History of diagnosis of diabetes.",
             "Known hypertensive on nifedipine.",
         ):
             with self.subTest(text=text):
@@ -74,6 +84,28 @@ class TestNegation(unittest.TestCase):
         self.assertEqual(w("Malaria test negative.", "malaria"), 0.0)
         self.assertEqual(w("HIV test (PITC): negative.", "hiv"), 0.0)
 
+    def test_negative_tests_do_not_leave_positive_phrase_matches(self):
+        for note in ("Malaria test negative.", "HIV test: negative.", "Pneumonia excluded."):
+            self.assertNotIn(terms(note)[0], [term for span, _, _ in spans(note) for term in span])
+
+    def test_a_negative_test_does_not_negate_the_following_diagnosis_or_its_neighbour(self):
+        for text, dx, test in (
+            ("Dx: Pneumonia HIV test: negative.", "pneumonia", "hiv"),
+            ("Dx: Pneumonia malaria RDT negative.", "pneumonia", "malaria"),
+            ("Dx: Asthma COVID PCR negative.", "asthma", "covid"),
+            ("Dx: Asthma HIV rapid antigen test negative.", "asthma", "hiv"),
+            ("Dx: Pneumonia HIV negative.", "pneumonia", "hiv"),
+            ("Diagnosis: Asthma COVID negative.", "asthma", "covid"),
+            ("Dx: Pneumonia HIV test is neg.", "pneumonia", "hiv"),
+        ):
+            self.assertGreater(w(text, dx), 0)
+            self.assertEqual(w(text, test), 0)
+            self.assertIn(dx, [term for span, _, _ in spans(text) for term in span])
+
+    def test_later_confirmation_still_matches(self):
+        note = "Malaria negative last week but malaria now confirmed."
+        self.assertEqual([term for span, _, _ in spans(note) for term in span].count("malaria"), 1)
+
     def test_a_contrast_ends_the_negation(self):
         self.assertGreater(w("No cough but fever for two days.", "fever"), 0.0)
 
@@ -100,7 +132,7 @@ class TestNoteShapes(unittest.TestCase):
         self.assertGreater(w("Doctor: you have asthma.", "asthma"), w("Patient: maybe asthma?", "asthma"))
 
     def test_empty_and_unreadable_notes_do_not_crash(self):
-        for text in ("", "   ", "\n\n", "12345", "???", "こんにちは"):
+        for text in ("", "   ", "\n\n", "12345", "???", "😂"):
             with self.subTest(text=text):
                 read_note(text)
 

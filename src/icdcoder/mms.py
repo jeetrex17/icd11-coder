@@ -165,6 +165,13 @@ class MMS:
                 return k
         return None
 
+    def residual_twin(self, code: str) -> list[str]:
+        """The "other specified" sibling of an "unspecified" code, or the other way round."""
+        if code not in self.nodes or not self.nodes[code].residual or code[-1] not in "YZ":
+            return []
+        twin = code[:-1] + ("Y" if code[-1] == "Z" else "Z")
+        return [twin] if twin in self.nodes and self.is_leaf(twin) else []
+
     def default_leaf(self, code: str) -> str:
         """The code to use when the note gives no further detail than ``code``.
 

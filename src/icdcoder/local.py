@@ -4,11 +4,9 @@
 > count when a child fits, and an unspecified (.Z) code is right when the note
 > does not give the detail.
 
-The brief's own dev set obeys one more invariant: every gold code is a leaf.
-So the coder never emits a code that has children.  It ranks whole subtrees
-(depth-1 codes and everything under them) and inside a subtree picks between
-"the note pins down a more specific child" and "it does not, so take the
-unspecified one".
+The coder ranks whole subtrees and looks for details that distinguish
+children. Without those details it uses the unspecified child if available,
+or the category itself.
 
 The same machinery feeds the model-backed path: ``analyse`` returns the
 ranked subtrees and every code's score, which become the candidate list.
@@ -22,6 +20,7 @@ from dataclasses import dataclass, field
 from .index import CodeIndex, Hit
 from .mms import MMS
 from .patient import DIABETES_CONTEXT, Patient, blood_pressure, fit, read_patient
+from .rerank import rerank
 from .text import NoteTerms, read_note, terms
 
 SPEC_W = 0.5  # weight of "the note pins down a more specific child" against naming evidence
@@ -52,9 +51,10 @@ class Analysis:
     hits: dict[str, Hit]  # every code the note touched
     units: list[Unit]
     added: list[str] = field(default_factory=list)  # subtrees added from outside retrieval
+    residual: list[str] = field(default_factory=list)  # sibling of the top unspecified code
 
     def predict(self) -> list[str]:
-        """Up to three leaf codes, best first."""
+        """Up to three category codes, best first."""
         us = self.units
         if not us:
             return []
@@ -73,11 +73,15 @@ class Analysis:
                 break
             if code not in codes:
                 codes.append(code)
-        return codes[:3]
+        # When detail is uncertain, keep the adjacent residual before a
+        # third, often unrelated, family.
+        return list(dict.fromkeys(codes[:2] + self.residual + codes[2:]))[:3]
 
+
+PROMOTE_AT = 2  # lexical subtrees kept ahead of the ones semantic retrieval found
 
 class LocalCoder:
-    def __init__(self, mms: MMS, index: CodeIndex, fallback: str = "MG26") -> None:
+    def __init__(self, mms: MMS, index: CodeIndex, fallback: str = "QF4Z") -> None:
         self.mms = mms
         self.index = index
         # Used only when a note matches nothing at all; must be a valid leaf.
@@ -137,12 +141,15 @@ class LocalCoder:
             d += 1
         return paths[0][d - 1]
 
-    def analyse(self, note: str, extra: Iterable[str] = (), add: Iterable[str] = ()) -> Analysis:
+    def analyse(self, note: str, extra: Iterable[str] = (), add: Iterable[str] = (), promote: Iterable[str] = ()) -> Analysis:
         """Rank every subtree the note touches, best first.
 
         ``extra`` are phrases from the extraction stage; they count like a
         diagnosis sentence.  ``add`` are codes the extraction stage believes
         in; their subtrees are appended if retrieval did not find them.
+        ``promote`` are codes semantic retrieval found, best first: their
+        subtrees go right behind the first ``PROMOTE_AT`` lexical ones, so
+        they are inside the candidate list and not past its end.
         """
         nt = read_note(note)
         extra = [*extra, *self.derived(note, nt)]
@@ -256,7 +263,30 @@ class LocalCoder:
             target = code if self.mms.is_leaf(code) else self.mms.default_leaf(code)
             out.append(Unit(root, floor * 0.9, target, self.mms.default_leaf(root), None, [(c, 0.0) for c in leaves]))
             added.append(root)
-        return Analysis(nt, patient, hits, out, added)
+
+        front: list[Unit] = []
+        for code in promote:
+            code = self.mms.clean(code)
+            if code is None:
+                continue
+            root = self.mms.root(code)
+            if any(u.root == root for u in front):
+                continue
+            unit = next((u for u in out if u.root == root), None)
+            if unit is None:
+                target = code if self.mms.is_leaf(code) else self.mms.default_leaf(code)
+                unit = Unit(root, 0.0, target, self.mms.default_leaf(root), None, [(c, 0.0) for c in self.mms.leaves(root)])
+                unit.background = self.background(nt, root)
+                added.append(root)
+            front.append(unit)
+        if front:
+            rest = [u for u in out if all(u is not f for f in front)]
+            head = [u for u in out[:PROMOTE_AT] if any(u is f for f in front)]  # already at the top: stays there
+            front = [f for f in front if all(f is not h for h in head)]
+            lead = [u for u in out[:PROMOTE_AT] if all(u is not f for f in front)]
+            out = lead + front + [u for u in rest if all(u is not l for l in lead)]
+        residual = self.mms.residual_twin(out[0].best) if out and self.mms.is_unspecified(out[0].best) else []
+        return Analysis(nt, patient, hits, out, added, residual)
 
     def derived(self, note: str, nt: NoteTerms) -> list[str]:
         """Code titles the note implies without saying them.
@@ -290,5 +320,7 @@ class LocalCoder:
         return us[:limit] if limit else us
 
     def predict(self, note: str, extra: Iterable[str] = ()) -> list[str]:
-        codes = self.analyse(note, extra).predict()
-        return codes or [self.fallback]
+        return self.predict_analysis(self.analyse(note, extra))
+
+    def predict_analysis(self, analysis: Analysis) -> list[str]:
+        return rerank(analysis, self.index) or [self.fallback]

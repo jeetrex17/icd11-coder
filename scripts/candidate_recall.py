@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from icdcoder.aliases import load_aliases  # noqa: E402
-from icdcoder.candidates import outline  # noqa: E402
+from icdcoder.candidates import selection_outline  # noqa: E402
 from icdcoder.index import CodeIndex  # noqa: E402
 from icdcoder.local import LocalCoder  # noqa: E402
 from icdcoder.mms import MMS, normalize  # noqa: E402
@@ -44,13 +44,12 @@ def main() -> int:
         n = notes[r["id"]]
         g = n.get("group", "A")
         gold = {normalize(x) for x in n["gold"]}
-        an = local.analyse(n["text"], extra=r.get("extracted") or [], add=r.get("guessed") or [])
-        scores = {c: h.full for c, h in an.hits.items()}
-        text, count = outline(mms, an.units, scores, max_codes=220)
+        semantic = r.get("semantic") or []
+        an = local.analyse(n["text"], extra=r.get("extracted") or [], add=r.get("guessed") or [], promote=semantic)
+        text = selection_outline(mms, an, semantic)
         shown = {line.strip().split(" ", 1)[0] for line in text.splitlines()}
         in_gold = bool(gold & shown)
         family = any(any(a in shown for a in mms.path(x)) for x in gold)
-        pred = {normalize(c) for c in r["codes"]}
         st[g]["n"] += 1
         st[g]["gold shown"] += in_gold
         st[g]["family shown"] += family

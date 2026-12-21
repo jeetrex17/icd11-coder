@@ -13,7 +13,8 @@ from __future__ import annotations
 import json
 import threading
 import time
-from concurrent.futures import Future, ThreadPoolExecutor, wait
+from collections.abc import Callable
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from pathlib import Path
 
 from .coder import Coder, Decision
@@ -31,17 +32,24 @@ def probe(client: Client, chain: tuple[Model, ...]) -> tuple[Model | None, list[
     """
     seen: list[str] = []
     for model in chain:
-        if not Client.has_key(model.provider):
+        if model.provider in client.unavailable or not Client.has_key(model.provider):
             continue
         for attempt in range(2):
+            if client.deadline is not None and time.monotonic() >= client.deadline:
+                return None, seen
             try:
                 r = client.complete(model, [{"role": "user", "content": "Reply with the word OK."}], 300)
                 seen.append(f"{model.provider}/{model.name}: ok in {r.seconds:.1f}s")
                 return model, seen
             except LLMError as e:
-                seen.append(f"{model.provider}/{model.name}: {e.kind} {e.detail[:80]}".rstrip())
-                if e.kind in FATAL or attempt == 1:
+                # Error bodies may echo the key or the note.
+                seen.append(f"{model.provider}/{model.name}: {e.kind}")
+                if e.kind == "refused" or (e.kind == "auth" and e.detail == "HTTP 401"):
+                    client.unavailable = client.unavailable | {model.provider}
+                if e.kind not in ("rate", "timeout", "transport") or attempt == 1:
                     break
+                if client.deadline is not None and time.monotonic() + 2 >= client.deadline:
+                    return None, seen
                 time.sleep(2)
     return None, seen
 
@@ -56,8 +64,8 @@ class Runner:
         self.time_limit = time_limit
         self.log = log
         self._lock = threading.Lock()
-        self._rows: dict[str, dict] = {}
-        self._order: list[str] = []
+        self._rows: dict[str | int | float, dict] = {}
+        self._order: list[str | int | float] = []
         self.failures = 0  # in a row
         self.stopped: str | None = None
 
@@ -68,18 +76,20 @@ class Runner:
         tmp = self.out_path.with_name(self.out_path.name + ".tmp")
         with open(tmp, "w", encoding="utf-8") as f:
             for r in rows:
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+                f.write(json.dumps(r) + "\n")
         tmp.replace(self.out_path)
 
     def record(self, note: dict, d: Decision) -> None:
         with self._lock:
-            self._rows[note["id"]] = {"id": note["id"], "codes": self.clean(d.codes)}
+            codes = self.clean(d.codes)
+            self._rows[note["id"]] = {"id": note["id"], "codes": codes}
             if self.log:
                 self.log.write(
                     json.dumps(
                         {
                             "id": note["id"],
-                            "codes": d.codes,
+                            "codes": codes,
+                            "review_reason": self.review_reason(codes, d.source),
                             "source": d.source,
                             "patient": d.patient,
                             "why": d.why,
@@ -88,48 +98,94 @@ class Runner:
                             "seconds": round(d.seconds, 2),
                             "extracted": d.extracted,
                             "guessed": d.guessed,
+                            "raw": d.raw,
+                            "background": d.background,
+                            "alternatives": d.alternatives,
+                            "semantic": d.semantic,
+                            "second": d.second,
                         },
-                        ensure_ascii=False,
                     )
                     + "\n"
                 )
                 self.log.flush()
 
+    @staticmethod
+    def review_reason(codes: list[str], source: str) -> str:
+        if codes == ["QF4Z"]:
+            return "no_specific_match"
+        return "local_only" if source == "local" else "model_suggestion"
+
+    def _summary(self, summary: dict) -> dict:
+        # Count the final rows, excluding placeholders replaced by the model.
+        count = sum(row["codes"] == ["QF4Z"] for row in self._rows.values())
+        return {**summary, "unspecified_contact": count}
+
     def clean(self, codes: list[str]) -> list[str]:
-        """The last line of defence: valid, leaf, at most three, never empty."""
+        """The last line of defence: valid, at most three, never empty."""
         out = self.coder.valid(codes)
         return out or [self.coder.local.fallback]
 
     def _local(self, note: dict) -> Decision:
-        return Decision(self.coder.local.predict(note["text"]) or [self.coder.local.fallback], "local")
+        try:
+            return Decision(self.coder.local.predict(note["text"]) or [self.coder.local.fallback], "local")
+        except Exception as exc:
+            # A single unreadable note must not lose the rest of the batch.
+            # The message may contain note text. Retain only the error type.
+            return Decision([self.coder.local.fallback], "local", why=f"local error: {type(exc).__name__}", ok=False)
 
     def _work(self, note: dict) -> tuple[dict, Decision]:
+        with self._lock:
+            self.coder.notes_left = max(0, self.coder.notes_left - 1)
+            fallback = self._rows[note["id"]]["codes"]
         try:
             return note, self.coder.decide(note["text"], exclude=note.get("exclude"))
         except LLMError as e:
-            why = f"model path stopped: {e}"
+            why = f"model path stopped: {e.kind}"
             if e.kind in FATAL:
                 with self._lock:
-                    self.stopped = self.stopped or f"{e.kind}: {e.detail[:120]}"
-            return note, Decision(self._local(note).codes, "local", why=why, ok=False)
+                    self.stopped = self.stopped or e.kind
         except Exception as e:  # nothing may take a whole run down with it
-            return note, Decision(self._local(note).codes, "local", why=f"unexpected {type(e).__name__}: {e}"[:200], ok=False)
+            why = f"unexpected {type(e).__name__}"
+        return note, Decision(fallback, "local", why=why, ok=False)
 
-    def run(self, notes: list[dict]) -> dict:
+    def run(self, notes: list[dict], prepare: Callable[[float], None] | None = None) -> dict:
         t0 = time.monotonic()
         deadline = t0 + self.time_limit
         # 1. Every note gets its lexical answer on disk before anything else.
+        local_errors = 0
         for n in notes:
             self._order.append(n["id"])
-            self.record(n, self._local(n))
+            decision = self._local(n)
+            local_errors += int(not decision.ok)
+            self.record(n, decision)
         self.write()
-        summary: dict = {"notes": len(notes), "local_seconds": round(time.monotonic() - t0, 1)}
+        summary: dict = {
+            "notes": len(notes),
+            "local_errors": local_errors,
+            "local_seconds": round(time.monotonic() - t0, 1),
+        }
+        if notes and prepare and time.monotonic() < deadline:
+            prepare(deadline)
         if not self.coder.online:
             summary["source"] = "local"
-            return summary
+            return self._summary(summary)
 
         # 2. Improve on it with the model, a few notes at a time.
+        upgraded = self._upgrade(notes, deadline)
+        b = self.coder.client.budget
+        summary.update(
+            source="model" if upgraded else "local",
+            upgraded=upgraded,
+            usd=round(b.spent, 4),
+            calls=b.calls,
+            stopped=self.stopped,
+            seconds=round(time.monotonic() - t0, 1),
+        )
+        return self._summary(summary)
+
+    def _upgrade(self, notes: list[dict], deadline: float) -> int:
         upgraded = 0
+        self.coder.notes_left = len(notes)
         it = iter(notes)
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             pending: set[Future] = set()
@@ -145,28 +201,16 @@ class Runner:
                     pending.add(pool.submit(self._work, n))
                 if not pending:
                     break
-                done, pending = wait(pending, timeout=0.5)
+                done, pending = wait(pending, return_when=FIRST_COMPLETED)
                 for fut in done:
                     n, d = fut.result()
                     if d.source != "local":
                         upgraded += 1
                     self.record(n, d)
-                with self._lock:
-                    # a run of failures usually means the proxy or the key is done with us
-                    self.failures = self.failures + sum(1 for f in done if not f.result()[1].ok)
-                    if all(f.result()[1].ok for f in done):
-                        self.failures = 0
-                    if self.failures >= 8 and self.stopped is None:
-                        self.stopped = f"{self.failures} failures in a row"
-                self.write()
-
-        b = self.coder.client.budget
-        summary.update(
-            source="model" if upgraded else "local",
-            upgraded=upgraded,
-            usd=round(b.spent, 4),
-            calls=b.calls,
-            stopped=self.stopped,
-            seconds=round(time.monotonic() - t0, 1),
-        )
-        return summary
+                    self.failures = 0 if d.ok else self.failures + 1
+                    if self.failures >= 8:
+                        with self._lock:
+                            self.stopped = self.stopped or f"{self.failures} failures in a row"
+                if done:
+                    self.write()
+        return upgraded

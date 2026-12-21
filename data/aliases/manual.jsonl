@@ -385,3 +385,19 @@
 {"code": "4A84.0", "alias": "peanut", "src": "manual"}
 {"code": "4A84.0", "alias": "nut allergy", "src": "manual"}
 {"code": "4A84.0", "alias": "food allergy", "src": "manual"}
+{"code": "1B70", "alias": "cellulitis", "src": "manual"}
+{"code": "1B70", "alias": "cellulitis of leg", "src": "manual"}
+{"code": "1B70", "alias": "cellulitis of lower limb", "src": "manual"}
+{"code": "1E91", "alias": "shingles", "src": "manual"}
+{"code": "1E91", "alias": "herpes zoster", "src": "manual"}
+{"code": "1B75.0", "alias": "boil", "src": "manual"}
+{"code": "1B75.0", "alias": "boils", "src": "manual"}
+{"code": "1G00.0", "alias": "head lice", "src": "manual"}
+{"code": "9A01.2", "alias": "stye", "src": "manual"}
+{"code": "AA42", "alias": "ear wax", "src": "manual"}
+{"code": "AA42", "alias": "wax impaction", "src": "manual"}
+{"code": "AA42", "alias": "impacted wax", "src": "manual"}
+{"code": "1E32", "alias": "flu", "src": "manual"}
+{"code": "ND14.7", "alias": "sprained ankle", "src": "manual"}
+{"code": "ND14.7", "alias": "ankle sprain", "src": "manual"}
+{"code": "JA00.0", "alias": "miscarriage", "src": "manual"}

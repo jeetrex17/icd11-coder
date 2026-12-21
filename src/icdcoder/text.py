@@ -14,6 +14,7 @@ titles, so both sides see the same spelling.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -125,10 +126,17 @@ def normalize_token(tok: str) -> str:
     return _NUMBER_WORDS.get(t, t)
 
 
+def fold_accents(text: str) -> str:
+    """Keep a Latin word together when one writer omits its accents."""
+    if text.isascii():
+        return text
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+
+
 def terms(text: str) -> list[str]:
     """Normalized tokens of ``text``: words and digits, minus stopwords."""
     out = []
-    for m in TOKEN.finditer(text):
+    for m in TOKEN.finditer(fold_accents(text)):
         t = normalize_token(m.group(0))
         if (len(t) >= 2 or t.isdigit()) and t not in STOPWORDS:
             out.append(t)
@@ -159,7 +167,7 @@ HEADER = re.compile(
 )
 # The same headers in the middle of a line: "... CXR: R lower zone opacity."
 INLINE_HEADER = re.compile(
-    r"(?<!^)(?<![\w/])(?P<h>Dx|DDx|Imp|Impression|Assessment|Diagnosis|Problem list|Plan|Exam|Hx|Ix|Mx|C/O|CO|S|O|A|P)(?=\s*:)",
+    r"(?<!^)(?<![\w/])(?P<h>(?i:Dx|DDx|Imp|Impression|Assessment|Diagnosis|Problem list|Plan|Exam|PMH|FHx?|SHx?)|Hx|Ix|Mx|C/O|CO|S|O|A|P)(?=\s*:)",
 )
 # Where in the note is the diagnosis?
 SECTION_W = {
@@ -205,6 +213,13 @@ PATIENT = re.compile(
 # Diagnosis in words, inside a clause: "This is an asthma attack, moderate."
 DX_CUES = (
     "this is",
+    "looks like",
+    "this sounds like",
+    "assessment is",
+    "in keeping with",
+    "fits with",
+    "most consistent",
+    "my conclusion",
     "you have",
     "what you have is",
     "we call",
@@ -243,7 +258,6 @@ HYP_CUES = (
 )
 # Stable background, not the reason for the visit: "known hypertensive on ...".
 HX_CUES = (
-    "known",
     "history of",
     "hx of",
     "previously",
@@ -353,13 +367,13 @@ def read_note(text: str) -> NoteTerms:
     sents: list[int] = []
     section: list[str | None] = [None]
 
-    for raw in text.splitlines():
+    for raw in fold_accents(text).splitlines():
         line = raw.strip()
         if not line:
             continue
         # "... CXR: R lower zone opacity." -> its own line under the CXR header.
         if not (DOCTOR.match(line) or PATIENT.match(line)):
-            line = INLINE_HEADER.sub(lambda m: "\n" + m.group("h") + ":", line)
+            line = INLINE_HEADER.sub(lambda m: "\n" + m.group("h"), line)
         for part in line.split("\n"):
             _line(part, section, pos, count, neg, spans, bgs, sents)
 
@@ -417,6 +431,26 @@ def _line(
     _sentence(body[start:], w, False, pos, count, neg, spans, bgs, bg_section, sents, sidx)
 
 
+# Reuse the existing exclusion scopes. "Ruled out X" works forward,
+# "X was ruled out" works backward, and "not ruled out" remains uncertain.
+_UNRESOLVED = re.compile(
+    r"\b(?:not|cannot|never|can['’]t|couldn['’]t)(?:\s+(?:yet|been|be|fully)){0,3}\s+ruled\s+out\b", re.I
+)
+_FORWARD_EXCLUSION = re.compile(
+    r"^\s*(?:(?:we|i|they|tests?|exam|imaging|ecg|ekg|mri|ct|cxr|ultrasound|x-ray|workup|testing|investigations?)\s+"
+    r"(?:(?:have|has|had)\s+)?)?ruled\s+out\b", re.I
+)
+_BACKWARD_EXCLUSION = re.compile(r"\b(?:(?:was|were|is|are|has been|have been)\s+)?ruled\s+out\b", re.I)
+
+
+def _exclusion_scope(clause: str) -> str:
+    if "ruled" not in clause.lower():
+        return clause
+    uncertain = _UNRESOLVED.sub("possible", clause)
+    forward = _FORWARD_EXCLUSION.sub("no", uncertain)
+    return _BACKWARD_EXCLUSION.sub("excluded", forward)
+
+
 def _sentence(
     sentence: str,
     w: float,
@@ -434,9 +468,39 @@ def _sentence(
     plan = any(cue in sent_low for cue in PLAN_CUES)
     open_scope = False
     prev_clause = ""
-    for clause in CLAUSE_SPLIT.split(sentence):
+    # Keep the test subject beside its result, even in a lab-style key/value pair.
+    sentence = re.sub(r"[:,]\s*(?=neg(?:ative)?\b)", " ", sentence, flags=re.I)
+    for raw in CLAUSE_SPLIT.split(sentence):
+        clause = _exclusion_scope(raw)
         open_scope = _clause(clause, question, plan, w, pos, count, neg, spans, open_scope, prev_clause, bgs, bg_section, sents, sidx)
         prev_clause = clause
+
+
+# Limit this to explicit ownership. "Mother: my child has ..." and
+# "my mother says ..." can describe the patient and must remain usable.
+RELATIVE = re.compile(
+    r"^\s*(?:my|his|her|their|patient['’]s)\s+(?:mother|father|sister|brother|aunt|uncle|grandmother|grandfather)"
+    r"\s+(?:has|had|suffers from|was diagnosed with)\b", re.I,
+)
+
+
+TEST_WORDS = frozenset("test is was result rdt pcr smear antigen rapid antibody pitc".split())
+
+
+def _post_negated(toks: list[tuple[str, str]]) -> set[int]:
+    """Keep an adjacent diagnosis in terse notes like 'asthma HIV test neg'."""
+    denied = set()
+    for i, (raw, _) in enumerate(toks):
+        result = raw.lower()
+        if result not in POST_NEG:
+            continue
+        start = max(0, i - 3)
+        if result in {"negative", "neg"}:
+            start = max(0, i - 1)
+            while start and toks[start][1] in TEST_WORDS:
+                start -= 1
+        denied.update(range(start, i + 1))
+    return denied
 
 
 def _clause(
@@ -456,6 +520,12 @@ def _clause(
     sidx: int,
 ) -> bool:
     """Score one clause.  Returns True if a negation scope is still open at its end."""
+    if RELATIVE.match(clause):
+        # Retain a change of subject even without punctuation.
+        parts = re.split(r"\b(?:but|and)\s+(?:I\b|the patient\b)", clause, maxsplit=1, flags=re.I)
+        if len(parts) == 1:
+            return False
+        clause = parts[1]
     raws = TOKEN.findall(clause)
     toks = []
     for i, raw in enumerate(raws):
@@ -475,29 +545,36 @@ def _clause(
     # A clause that is only a negation word negates the one before it
     # ("HIV test (PITC): negative").
     if all(raw.lower() in POST_NEG for raw, _ in toks) and prev_clause:
-        for t in terms(prev_clause):
+        previous = set(terms(prev_clause))
+        for t in previous:
             neg[t] += w
+        if spans and sents[-1] == sidx:
+            spans[-1] = [(t, weight) for t, weight in spans[-1] if t not in previous]
         return False
 
     cl = clause.lower()
     weight = w
+    history = bool(re.search(r"\bknown\b", cl)) or any(cue in cl for cue in HX_CUES)
     dx = any(cue in cl for cue in DX_CUES)
     if dx:
         weight *= DX_BOOST
     elif question or cl.startswith("?") or any(cue in cl for cue in HYP_CUES):
         weight *= LOW_W
-    elif any(cue in cl for cue in HX_CUES) or STABLE.search(cl) or STABLE_BEFORE.search(cl):
+    elif history or STABLE.search(cl) or STABLE_BEFORE.search(cl):
         weight *= LOW_W
     if plan and not dx:
         weight *= LOW_W
     weight = min(weight, CAP_W)
     # history, a stable comorbidity or a plan sentence, unless it states a diagnosis
-    is_bg = not dx and (bg_section or plan or any(cue in cl for cue in HX_CUES) or bool(STABLE.search(cl) or STABLE_BEFORE.search(cl)))
+    is_bg = not dx and (bg_section or plan or history or bool(STABLE.search(cl) or STABLE_BEFORE.search(cl)))
 
     negating = carry_neg
     budget = NEG_SCOPE
     cur: list[tuple[str, float]] = []
-    for raw, t in toks:
+    # A negative result suppresses the preceding words as phrase matches
+    # too. Work by position so a later, positive mention survives.
+    excluded = _post_negated(toks)
+    for i, (raw, t) in enumerate(toks):
         low = raw.lower()
         if low in NEG_CUES:
             negating, budget = True, NEG_SCOPE
@@ -505,7 +582,7 @@ def _clause(
         if low in SCOPE_END:
             negating = False
         g = generic_weight(t)
-        if not g:
+        if not g or low in POST_NEG:
             continue
         if negating:
             neg[t] += weight
@@ -516,14 +593,13 @@ def _clause(
             eff = weight * g
             pos[t] = max(pos.get(t, 0.0), eff)
             count[t] += 1
-            cur.append((t, eff))
+            if i not in excluded:
+                cur.append((t, eff))
 
-    # "malaria excluded", "malaria test is negative": negate what came before.
-    for i, (raw, _) in enumerate(toks):
-        if raw.lower() in POST_NEG:
-            for _, t2 in toks[max(0, i - 3) : i]:
-                if generic_weight(t2):
-                    neg[t2] += weight
+    for i in excluded:
+        raw, t = toks[i]
+        if raw.lower() not in POST_NEG and generic_weight(t):
+            neg[t] += weight
 
     if cur:
         spans.append(cur)

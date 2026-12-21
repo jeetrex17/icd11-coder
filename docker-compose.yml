@@ -15,12 +15,17 @@ services:
     volumes:
       - ./in:/in
       - ./out:/out
+    # Names without a value are passed through only when set on the host, so
+    # an unset https_proxy never reaches the container as an empty string
+    # (DECISIONS.md entry 23).
     environment:
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      HTTPS_PROXY: ${HTTPS_PROXY:-}
-      https_proxy: ${https_proxy:-}
-      HTTP_PROXY: ${HTTP_PROXY:-}
-      NO_PROXY: ${NO_PROXY:-}
-      SSL_CERT_FILE: ${SSL_CERT_FILE:-}
-      ICDCODER_MODELS: ${ICDCODER_MODELS:-}
+      - OPENAI_API_KEY
+      - ANTHROPIC_API_KEY
+      - HTTPS_PROXY
+      - https_proxy
+      - HTTP_PROXY
+      - http_proxy
+      - NO_PROXY
+      - no_proxy
+      - SSL_CERT_FILE
+      - ICDCODER_MODELS

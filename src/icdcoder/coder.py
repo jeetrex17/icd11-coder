@@ -9,11 +9,12 @@ leaves the lexical answer in place.
 from __future__ import annotations
 
 import json
+import threading
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from .candidates import outline
+from .candidates import selection_outline
 from .llm import Client, LLMError, Model
 from .local import LocalCoder
 from .mms import MMS
@@ -42,6 +43,28 @@ class Decision:
     extracted: list[str] = field(default_factory=list)
     guessed: list[str] = field(default_factory=list)  # codes the extraction stage proposed
     ok: bool = True  # False when the model path failed and the lexical answer stood
+    raw: list[str] = field(default_factory=list)  # the model's codes before any filtering (diagnostics)
+    background: list[str] = field(default_factory=list)  # codes of subtrees the note mentions only as background
+    alternatives: list[str] = field(default_factory=list)  # retrieval's picks, best subtree first (diagnostics)
+    semantic: list[str] = field(default_factory=list)  # codes semantic retrieval added to the candidates
+    second: str = ""  # the other provider's first choice, when it differed
+
+
+def rank_choices(mms: MMS, primary: list[str], second: str | None, support: list[str]) -> list[str]:
+    """Prefer a corroborated specific second opinion to an unspecified first one."""
+    first = primary[0]
+    pair = [first]
+    if second and second != first:
+        backed = second in support and not mms.nodes[second].residual and not mms.is_unspecified(second)
+        pair = [second, first] if backed and mms.is_unspecified(first) else [first, second]
+    options = list(dict.fromkeys(pair + mms.residual_twin(first) + primary[1:]))
+    parent = mms.parent.get(options[0])
+    if parent and len(options) >= 2 and mms.parent.get(options[1]) == parent:
+        # Two sibling subtypes may both depend on detail absent from the note.
+        default = mms.default_leaf(parent)
+        if default not in options[:2]:
+            return [*options[:2], default]
+    return options[:3]
 
 
 class Coder:
@@ -56,6 +79,14 @@ class Coder:
         self.select_effort = "high"  # choosing between candidate codes does; measured free on gpt-6-luna (DECISIONS.md entry 19)
         self.max_codes = 220  # candidate list size
         self.keep_local = True  # reserve the last slot for the lexical answer
+        self.embed_index = None  # EmbedIndex: semantic retrieval of the extracted diagnoses
+        self.embed_k = 5  # codes per extracted diagnosis
+        self.second: Model | None = None  # a model from the other provider, asked the same question
+        self.second_allowance = 0.30  # USD the second opinions may use out of the run's budget
+        self.second_spent = 0.0
+        self.notes_left = 0  # set by the runner: notes the first model has still to answer
+        self.note_reserve = 0.0018  # USD kept back for each of them; a note costs 0.0009 to 0.0015
+        self._second_lock = threading.Lock()
 
     def attach_model(self, client: Client, model: Model) -> None:
         self.client, self.model = client, model
@@ -81,10 +112,58 @@ class Coder:
         rows = [c for c in self.conventions if c.get("note") != exclude]
         return "\n".join(f'- "{c["phrase"]}" -> {c["code"]} {self.mms.nodes[c["code"]].title}' for c in rows if c["code"] in self.mms)
 
+    def semantic_codes(self, phrases: list[str]) -> list[str]:
+        """Codes whose title or WHO term is closest in meaning to each phrase.
+
+        Lexical retrieval misses a diagnosis worded unlike its title; this
+        finds it.  Needs the shipped index and an OpenAI key; a failure here
+        costs nothing but the extra candidates."""
+        if not phrases or self.embed_index is None or self.client is None or not Client.has_key("openai"):
+            return []
+        try:
+            vectors = self.client.embed(phrases, model=self.embed_index.model, dims=self.embed_index.dims)
+        except LLMError:
+            return []
+        out: list[str] = []
+        for v in vectors:
+            for c, _ in self.embed_index.search(v, self.embed_k):
+                c = self.mms.clean(c)
+                if c and c not in out:
+                    out.append(c)
+        return out
+
+    def second_opinion(self, prompt: str, first: str, is_background) -> tuple[str | None, float]:
+        """The other provider's first choice from the same candidates, if it differs.
+
+        The optional call has its own allowance. If it fails we keep the
+        primary answer."""
+        if self.second is None or self.client is None:
+            return None, 0.0
+        with self._second_lock:
+            # the first model's answers come first: never spend what the rest of the notes need
+            kept_back = self.notes_left * self.note_reserve
+            if self.second_spent >= self.second_allowance or self.client.budget.spent + kept_back > self.client.budget.limit:
+                return None, 0.0
+            self.second_spent += 0.0015  # about one call, corrected below
+        cost = 0.0
+        try:
+            r = self.client.complete(self.second, [{"role": "user", "content": prompt}], CODE_TOKENS, system=CODE_SYSTEM, effort=self.select_effort)
+            cost = r.cost
+            codes = [c for c in self.valid(strings(json_object(r.text).get("codes"), 3)) if not is_background(c)]
+            return (codes[0] if codes and codes[0] != first else None), cost
+        except (LLMError, ValueError):  # keep the first answer if the optional call fails
+            return None, cost
+        finally:
+            with self._second_lock:
+                self.second_spent += cost - 0.0015
+
     def decide(self, text: str, exclude: str | None = None) -> Decision:
         t0 = time.monotonic()
         an = self.local.analyse(text)
-        local = an.predict() or [self.local.fallback]
+        an0 = an  # the note's own reading, before any model phrases are added
+        if not text.strip():
+            return Decision([self.local.fallback], "local", why="empty input")
+        local = self.local.predict_analysis(an)
         who = an.patient.describe() or "not stated"
         if not self.online:
             return Decision(local, "local", who)
@@ -93,6 +172,7 @@ class Coder:
         extra: list[str] = []
         add: list[str] = []
         guessed: list[str] = []
+        sem: list[str] = []
         if self.extract:
             try:
                 r = self.client.complete(
@@ -110,20 +190,17 @@ class Coder:
                 if isinstance(e, LLMError) and e.kind in FATAL:
                     raise
                 extra, add = [], []
-            if extra or add:
-                an = self.local.analyse(text, extra=extra, add=add)
-                local = an.predict() or local
+            sem = self.semantic_codes(strings(obj.get("diagnosis"), 3) if extra else [])
+            if extra or add or sem:
+                an = self.local.analyse(text, extra=extra, add=add, promote=sem)
+                local = self.local.predict_analysis(an) if an.units else local
 
-        scores = {c: h.full for c, h in an.hits.items()}
-        # A subtree the note mentions only as background is left out of the
-        # list, unless it is all there is: the model cannot code "HTN stable
-        # on amlodipine" as the visit if it never sees it.
-        shown = [u for u in an.units if not u.background] or list(an.units)
-        cand, n = outline(self.mms, shown, scores, max_codes=self.max_codes)
+        cand = selection_outline(self.mms, an, sem, self.max_codes)
+        prompt = fill(CODE_USER, patient=who, text=text, outline=cand, conventions=self.convention_lines(exclude))
         try:
             r = self.client.complete(
                 self.model,
-                [{"role": "user", "content": fill(CODE_USER, patient=who, text=text, outline=cand, conventions=self.convention_lines(exclude))}],
+                [{"role": "user", "content": prompt}],
                 CODE_TOKENS,
                 system=CODE_SYSTEM,
                 effort=self.select_effort,
@@ -141,17 +218,31 @@ class Coder:
         # plan is not what the visit was for, whatever the model put in its
         # later slots ("HTN stable on amlodipine" is in every second note).
         # Dropped unless that is all the model returned.
-        fg = [c for c in model_codes if not self.local.is_background(an, c)]
+        raw = list(model_codes)
+        # Background is read from the note itself as well: the extraction
+        # stage's English phrases can name a stable comorbidity as a plain
+        # diagnosis and so hide its "stable on ..." cue (DECISIONS.md entry 24).
+        def background(c: str) -> bool:
+            return self.local.is_background(an, c) or self.local.is_background(an0, c)
+
+        fg = [c for c in model_codes if not background(c)]
         if fg:
             model_codes = fg
         if not model_codes:
             return Decision(local, "local", who, why="model returned no valid code", model=self.model.name, cost=cost, extracted=extra, guessed=guessed, ok=False)
-        codes = list(model_codes)
-        # the local answer, unless retrieval's best subtree was background only
-        local_pick = next((u.best for u in an.units if not u.background), local[0])
-        if self.keep_local and len(codes) < 3 and local_pick not in codes:
-            codes.append(local_pick)
-        source = "model+local" if local_pick in codes and local_pick not in model_codes else "model"
+        other, other_cost = self.second_opinion(prompt, model_codes[0], background)
+        cost += other_cost
+        alternatives = [u.best for u in an.units if not u.background and not background(u.best)]
+        codes = rank_choices(self.mms, model_codes, other, sem + alternatives[:5])
+        source = "model"
+        if self.keep_local and alternatives and len(codes) < 3 and alternatives[0] not in codes:
+            codes.append(alternatives[0])
+            source = "model+local"
+        for c in alternatives:
+            if len(codes) >= 3:
+                break
+            if c not in codes:
+                codes.append(c)
         return Decision(
             codes[:3],
             source,
@@ -162,6 +253,11 @@ class Coder:
             seconds=time.monotonic() - t0,
             extracted=extra,
             guessed=guessed,
+            raw=raw,
+            background=[c for c in raw if background(c)],
+            alternatives=alternatives[:5],
+            semantic=sem,
+            second=other or "",
         )
 
 
