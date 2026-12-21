@@ -1,14 +1,26 @@
 # DECISIONS.md
 
-A log kept as the work happens.  Each entry: when, with which commit, what was
-decided, what else was on the table, what settled it, and what I would revisit.
-Times are IST (UTC+5:30).
+Times are IST (UTC+5:30). ZCode (GLM-5.4) wrote most of the initial code
+and ran the early experiments at my direction. Claude Code and Codex also assisted.
 
-Tooling note: an AI agent (ZCode, GLM-5.4) did most of the typing and ran the
-initial experiments at my direction. The public commits group changes from the original development history.
-Anything quoted as measured was measured by running `scripts/dev_eval.py` on
-the 60 dev notes, or `scripts/heldout_score.py` on the 218 held-out notes of
-entry 16, as stated in each entry.
+## Reading the history
+
+This repository groups the original development work by component. Entries
+1–22 retain their original dates and development hashes for context. Those
+hashes are outside this Git history. The log first appears here at `2ad2626`.
+To inspect the corresponding work in this repository, use these commits.
+
+| Commit | Contents |
+| --- | --- |
+| `bc2af26` | ICD-11 hierarchy, WHO data, aliases and local coding |
+| `fb42883` | Model selection, budget, CLI and Docker |
+| `7c4b621` | Initial tests and fake endpoint |
+| `2ad2626` | Synthetic evaluation, scripts and initial documentation |
+| `f4f8e49`, `49bf167`, `b72de6d` | Request handling, ranking and diagnosis matching |
+| `73b27c9` | Public setup, test fixtures and entries 23–25 |
+
+Earlier scores describe the versions tested at the time. The README reports
+the current offline results. The supplied dev notes and scorer are separate.
 
 ---
 
@@ -596,14 +608,14 @@ code.
 Swahili gets no age, sex or pregnancy reading at all unless it uses the
 digit shorthand.
 
-## 23. Proxy and request handling, 21 Dec 2026
+## 23. Proxy and request handling, 21 Dec 2026, 14:57 IST (GitHub commit time)
 
 The public update in `f4f8e49` handles the case where an empty lowercase
 proxy variable masks the configured uppercase value. The client rejects
 redirects to keep credentials and notes on the intended endpoint.
 Tests exercise proxy configuration and redirects with local responses.
 
-## 24. Candidate ranking, 21 Dec 2026
+## 24. Candidate ranking, 21 Dec 2026, 14:57 IST (GitHub commit time)
 
 In `49bf167`, the coder checks the original note for background conditions
 even after adding extracted phrases. Otherwise a stable condition can look
@@ -611,7 +623,7 @@ like the reason for the visit. The model path can use semantic retrieval.
 The offline ranker also uses WHO definitions. Local prediction errors are
 counted and isolated so one note cannot prevent output for the rest.
 
-## 25. Aliases and diagnosis details, 21 Dec 2026
+## 25. Aliases and diagnosis details, 21 Dec 2026, 14:58 IST (GitHub commit time)
 
 The alias additions in `49bf167` cover clinic terms such as shingles and
 sprained ankle. In `b72de6d`, the offline pass also checks complete titles
