@@ -1,44 +1,46 @@
-# ICD-11 coding of outpatient notes
+# ICD-11 suggestions for outpatient notes
 
-Take-home for Sugen.  `git clone jeetraj.bundle repo`.  `DECISIONS.md` has 22 entries kept as the work happened.
+This project proposes up to three ICD-11 MMS codes per outpatient note. It began as a take-home for Sugen. **Review every suggestion against the note.** A standalone `QF4Z` is a placeholder for manual coding. The correct code can be missing from all three suggestions.
 
-## Run it
+## Run locally
 
+Use Python 3.12. The runtime uses the standard library. From the repository root, try the included synthetic notes with model calls disabled.
+
+```sh
+mkdir -p out
+PYTHONPATH=src python3.12 -m icdcoder eval/heldout_notes.jsonl out/predictions.jsonl --no-llm
+python3.12 scripts/heldout_score.py out/predictions.jsonl
+PYTHONPATH=src python3.12 -m unittest discover -s tests
 ```
-docker compose run coder /in/notes.jsonl /out/predictions.jsonl
+
+For Docker, put one JSON object per line in `in/notes.jsonl` with an `id` and a `text` field. The following example uses the same synthetic inputs.
+
+```sh
+mkdir -p in out
+cp -n eval/heldout_notes.jsonl in/notes.jsonl
+docker compose build
+docker compose run --rm coder /in/notes.jsonl /out/predictions.jsonl --no-llm
 ```
 
-Standard library only, so the image builds without PyPI.  With `OPENAI_API_KEY` in the environment (and `HTTPS_PROXY` where the network needs one), each note gets two small calls to `gpt-6-luna`: one extracts the clinician's conclusion in English, one chooses between candidate codes.  Without a key a lexical coder answers every note.  A lexical answer is written for every note before the first call, and every call is costed before it is made.
+Each output line contains the input ID and a ranked `codes` array. The coder writes a complete local pass before requesting any model predictions. It checks explicit diagnoses, qualifiers, exclusions and family history. A multilingual glossary supports some non-English findings.
 
-From a clean clone of the bundle, that command did 300 notes in 374 seconds for $0.26 (limits: 60 minutes, US$1), and 48 seconds with no key.  Every id answered, no invalid code, also with the key routed through an HTTPS proxy.
+To enable paid calls, remove `--no-llm` and set `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. Notes can then be sent to the configured providers. Use only data you have permission to share. The client honours `HTTPS_PROXY` and rejects redirects. The default estimated budget is $0.70 per run, with a 50-minute time limit.
 
-## Scores
+## Evaluation
 
-| | score.py | top-1 | top-3 |
-|---|---|---|---|
-| dev, no key | 70.8 / 75 | 0.93 | 0.97 |
-| dev, with key, each note's own example left out | **73.3 / 75** | 0.97 | 1.00 |
-| dev, with key, all 60 examples (in-sample) | 75.0 / 75 | 1.00 | 1.00 |
-| held-out, 218 notes, with key | **91.4 / 100** | 0.88 | 0.92 |
+The 218 synthetic notes in `eval/heldout_notes.jsonl` influenced development. On this version the offline score is **59.5/100**. The scorer weights the two groups separately.
 
-Dev built the system, so its score is in-sample.  **My estimate for the hidden set is 82 to 91 out of 100**, from 218 notes written after the system existed: 70 in the dev styles at East African clinics, 69 across every chapter in other settings, 56 in fourteen languages, 23 that stop at a category with no "unspecified" child.  With a key the system gets 91 % top-1 on the dev-like group and on the non-English notes; without one, 47 % and 7 %.  Three late decisions were made on its dev-like group, so 91.4 is a validation score; the low end is the same answers scored strictly on 37 notes whose label I judged ambiguous.
+| Group | Correct first | Correct in top three |
+| --- | ---: | ---: |
+| Dev-style, 70 | 44 | 46 |
+| Generalisation, 148 | 66 | 75 |
 
-## Data added
+Only 4 of 56 non-English notes in this set matched on the first choice. Performance on these examples cannot establish clinical reliability. Model-assisted results in the [decision log](DECISIONS.md) refer to earlier versions.
 
-- **WHO ICD-11 MMS 2026-01 release files** (icdcdn.who.int, CC BY-ND 3.0 IGO): 12,483 inclusion terms copied verbatim as aliases, and the definitions used in prompts and label checks.  Hashes in `data/who_provenance.json`.
-- **369 hand-written aliases** for clinic shorthand ("DVT", "URTI"), written while reading the dev notes, so they flatter the dev score.
-- **`data/conventions.jsonl`**: 60 phrase-to-code rows from the dev labels, shown to the model as "how these clinics code".
-- **`eval/`**: the held-out notes, written by `gpt-6-luna` from codes the dev set never used.  Evaluation only; the coder never reads them.
-- No patient data.  The API key never enters the repository.  The brief, the dev notes and the scorer are Sugen's and are not included.
+## Data and development
 
-## Evaluation beyond the 60 dev notes
+- [WHO ICD-11 MMS 2026-01](https://icd.who.int/browse/2026-01/mms/en), CC BY-ND 3.0 IGO. Release hashes are in `data/who_provenance.json`.
+- The repository includes aliases, coding conventions, a 173-condition glossary and 23,948 precomputed embedding vectors for optional semantic retrieval.
+- Sugen’s brief, dev notes and scorer are excluded. The public test suite uses synthetic inputs. The original development scripts `dev_eval.py` and `gen_eval.py` expect separate dev data.
 
-Generated labels are only as good as their writer, so `scripts/check_eval.py` has a second model call re-read every note with the target and its siblings in view, without seeing the coder's answer; `eval/rulings.json` records my ruling on every note it doubted (37 relabelled, 12 dropped, 27 kept).  `scripts/candidate_recall.py` splits misses into retrieval and choice (the right code is in the candidate list for 96 % of notes).  `scripts/rehearse.sh` clones a bundle and runs the graded command, optionally through `scripts/tiny_proxy.py`.  76 unit tests cover the failure paths against a fake endpoint.
-
-## Where my AI tooling was wrong and I caught it
-
-An AI agent (ZCode, GLM-5.4) did most of the typing and ran the experiments at my direction.  Early on it fixed a rule from the dev data: "the coder never emits a parent code, because every dev label is a leaf".  That is wrong for 207 categories which have children but no "unspecified" one (`RA01 COVID-19`, `5B81.0 Obesity due to energy imbalance`): for a note with no detail the category itself is the most specific code it supports, and the coder was inventing a child.  Dev could not show it.  The label check on the held-out set did: the verifier answered `MA12` for a note the generator had labelled "other specified", and looking up that family exposed the rule (`DECISIONS.md` entry 17).
-
-## Hours
-
-About 3 hours 45 minutes of wall-clock from first commit to last (19 Dec 2026, 19:57 to 23:40 IST), with the agent doing most of the typing in that session.
+ZCode, Claude Code and Codex assisted development. One early implementation always selected a leaf code. An evaluation case exposed the error when a parent had no unspecified child. See decision 17.

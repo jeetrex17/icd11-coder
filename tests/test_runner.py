@@ -224,15 +224,21 @@ class TestProbeAndRunner(NoProxy):
         self.assertEqual(len(d.codes), 3)
         self.assertEqual(len(set(d.codes)), 3)
 
-    def test_a_second_opinion_takes_the_second_slot_and_never_the_first(self):
+    def test_second_opinion_requires_support_to_displace_unspecified(self):
         self.addCleanup(setattr, self.coder, "second", None)
         self.api.reply = '{"codes": ["8E22.Z"], "why": "first"}'
         self.api.by_model = {"gpt-4o-mini": '{"codes": ["CA23.32", "8E22.Z"], "why": "second"}'}
         self.coder.attach_model(Client(Budget(0.50), timeout=5), MODEL)
         self.coder.second, self.coder.second_spent = PRICES["gpt-4o-mini"], 0.0
-        d = self.coder.decide(self.notes[0]["text"])
-        self.assertEqual(d.codes, ["8E22.Z", "CA23.32", "8E22.Y"])
-        self.assertEqual(d.second, "CA23.32")
+        for diagnosis, expected in (
+            ("gout", ["8E22.Z", "CA23.32", "8E22.Y"]),
+            ("asthma", ["CA23.32", "8E22.Z", "8E22.Y"]),
+        ):
+            with self.subTest(diagnosis=diagnosis):
+                self.api.extract_reply = json.dumps({**json.loads(self.api.extract_reply), "diagnosis": [diagnosis]})
+                decision = self.coder.decide(f"Dx: {diagnosis}.")
+                self.assertEqual(decision.codes, expected)
+                self.assertEqual(decision.second, "CA23.32")
         self.assertGreater(self.coder.second_spent, 0)
 
     def test_a_second_opinion_that_agrees_fails_or_is_out_of_allowance_changes_nothing(self):

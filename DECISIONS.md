@@ -5,7 +5,7 @@ decided, what else was on the table, what settled it, and what I would revisit.
 Times are IST (UTC+5:30).
 
 Tooling note: an AI agent (ZCode, GLM-5.4) did most of the typing and ran the
-experiments below at my direction; every commit carries a co-author trailer.
+initial experiments at my direction. The public commits group changes from the original development history.
 Anything quoted as measured was measured by running `scripts/dev_eval.py` on
 the 60 dev notes, or `scripts/heldout_score.py` on the 218 held-out notes of
 entry 16, as stated in each entry.
@@ -595,3 +595,27 @@ code.
 **Revisit.** The cues and regexes are still English-first; a note in Hindi or
 Swahili gets no age, sex or pregnancy reading at all unless it uses the
 digit shorthand.
+
+## 23. Proxy and request handling, 21 Dec 2026
+
+The public update in `f4f8e49` handles the case where an empty lowercase
+proxy variable masks the configured uppercase value. The client rejects
+redirects to keep credentials and notes on the intended endpoint.
+Tests exercise proxy configuration and redirects with local responses.
+
+## 24. Candidate ranking, 21 Dec 2026
+
+In `49bf167`, the coder checks the original note for background conditions
+even after adding extracted phrases. Otherwise a stable condition can look
+like the reason for the visit. The model path can use semantic retrieval.
+The offline ranker also uses WHO definitions. Local prediction errors are
+counted and isolated so one note cannot prevent output for the rest.
+
+## 25. Aliases and diagnosis details, 21 Dec 2026
+
+The alias additions in `49bf167` cover clinic terms such as shingles and
+sprained ankle. In `b72de6d`, the offline pass also checks complete titles
+and qualifiers such as “with” and “without”. The glossary uses explicit
+diagnoses and selected confirmation phrases. Ambiguous translations and
+free-form narratives remain important sources of errors. A useful next
+check would be independent review by multilingual clinical coders.

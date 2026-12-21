@@ -1,7 +1,7 @@
 # Secrets: never commit. Read at run time for the model-backed path.
 .env
 
-# Provided pack archive; its contents are committed under public/ instead.
+# Private take-home archive.
 SugenEngTest.tgz
 
 # docker compose mounts for the graded run
@@ -15,4 +15,11 @@ runs/
 __pycache__/
 *.pyc
 .pytest_cache/
+.coverage
 .DS_Store
+
+# Keep the supplied take-home files local.
+/public/BRIEF.md
+/public/score.py
+/public/data/dev_notes.jsonl
+/public/data/predictions.example.jsonl
