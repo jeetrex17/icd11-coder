@@ -16,10 +16,10 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .index import CodeIndex, Hit
-from .languages import expand_diagnosis
+from .languages import _normalise, expand_diagnosis
 from .verification import verify
 from .qualifiers import refine
 from .mms import MMS
@@ -36,15 +36,64 @@ EXTRA_W = 3.0  # weight of phrases supplied by the extraction stage
 
 # Check the original wording before tokenisation drops time units. A week
 # mentioned elsewhere must not qualify a different number in the same note.
+# Use letter boundaries for words adjoining digits. Han text has no word
+# separator between the count, its unit and the rest of the sentence.
+_GESTATION = (
+    r"gestación|gestacional|gestação|ujauzito|гестаци[ия]|беременности|गर्भकाल|"
+    r"ગર્ભાવધિ|গর্ভকাল|(?:ال)?(?:حملي|حمل)|gebelik|Schwangerschaft|gestazione|እርግዝና"
+)
+_GESTATION_FIELD = re.compile(rf"{_GESTATION}|gestation|胎龄|胎齡|孕周|妊娠", re.I)
+_WEEK_UNIT = (
+    r"周|週|胎龄|胎齡|孕周|妊娠|"
+    rf"(?<![^\W\d])(?:{_GESTATION}|semanas?|semaines?|wiki|недел(?:я|и|ь|ю|е|ях|ей)|"
+    r"सप्ताह|हफ़?्त[ेा]|અઠવાડિયા|সপ্তাহ|(?:ال)?(?:أسبوعا?|أسابيع)|hafta(?:lık)?|"
+    r"(?:Schwangerschafts)?Wochen?|settiman[ae]|ሳምንት)(?![^\W\d])"
+)
+_YEARS = re.compile(
+    r"(?:\b(?:miaka|aged|edad|idade|âge|возраст|yaş|Alter|età)|"
+    r"(?<!गर्भ)(?:उम्र|आयु)|বয়স|ઉંમર|年龄|年齡|عمره?) *(?:[:：] *)?\d{2}(?!\d)|"
+    r"(?<!\d)\d{2}[ -]*(?:岁|歲|(?:años?|anos?|ans?|лет|года?|"
+    r"साल|वर्ष|વર્ષ|বছর|سنة|عام|yaşında|Jahre?|anni|ዓመት|years?|yrs?|y/?o)\b)", re.I,
+)
+_NEWBORN = re.compile(
+    r"\b(?:newborn|neonate|preterm (?:infant|baby)|recién nacid[oa]|recém[- ]nascid[oa]|nouveau[- ]née?|"
+    r"mtoto njiti|недоношенн\w*|новорожд[её]нн\w*|bebek|Frühgeborene\w*|neonat[oa])\b|"
+    r"शिशु|नवजात|બાળક|નવજાત|শিশু|নবজাতক|早产儿|早產兒|新生儿|新生兒|خديج|مولود|ሕፃን", re.I,
+)
 _WEEK_COUNT = re.compile(
     r"\b(?:(before|less than) +)?(\d{2})(?= *(?:/ *40|w[0-6]d|gestation|"
     r"(?:-|\+[0-6] *|[0-6]/7 *|completed +)?(?:weeks?|wks?|w))\b)"
     r"|\b(?:gestation(?:al age)?|GA|preterm(?: at)?|born at|week|wk) *(?:[:=] *)?(\d{2})\b"
-    r"(?![ -]*(?:years?|yrs?|y/?o|months?|days?)\b)",
+    r"(?![ -]*(?:years?|yrs?|y/?o|months?|days?)\b)"
+    r"|(?:(\b(?:before|less than|antes de|menos de|avant|moins de|до|менее|prima di|unter)) +)?"
+    rf"(?<!\d)(\d{{2}})(?= *(?:{_WEEK_UNIT}))"
+    rf"|(?:{_WEEK_UNIT}) *(?:[:=：] *)?(\d{{2}})(?!\d)",
     re.I,
 )
 _WEEK_TITLE = re.compile(r"(?:(before|less than|at or after) )?(\d+) completed weeks\b")
 _WEIGHT_CONTEXT = re.compile(r"\b(?:birth[ -]?weight|bw)\b|\b\d{3,4} *(?:g|grams?)\b", re.I)
+
+
+def _week_evidence(note: str) -> tuple[set[int], set[int], set[int], set[int]]:
+    standard, bounds, localized, newborn = set(), set(), set(), set()
+    previous_newborn = False
+    for sentence in re.split(r"[.!?;。！？।؟؛\n]+", _normalise(note)):
+        birth = bool(_NEWBORN.search(sentence))
+        # Carry the subject only into an explicit gestation field. A duration
+        # or a pregnancy alone cannot establish that a baby was born.
+        about_baby = birth or (previous_newborn and _GESTATION_FIELD.search(sentence))
+        previous_newborn = birth
+        for bound, after, before, upper, suffix, prefix in _WEEK_COUNT.findall(_YEARS.sub("#", sentence)):
+            if bound or upper:
+                bounds.add(int(after or suffix))
+            elif suffix or prefix:
+                value = int(suffix or prefix)
+                localized.add(value)
+                if about_baby:
+                    newborn.add(value)
+            else:
+                standard.add(int(after or before))
+    return standard, bounds, localized, newborn
 
 
 def _measurement_supported(title: str, weeks: set[int], bounds: set[int], weight_context: bool) -> bool:
@@ -175,6 +224,34 @@ class LocalCoder:
             d += 1
         return paths[0][d - 1]
 
+    def _measurement_hits(self, note: str, nt: NoteTerms) -> dict[str, Hit]:
+        """Restrict week-specific titles before selecting any subtree or alternative."""
+        standard, bounds, localized, newborn = _week_evidence(note)
+        # The threshold in a false-labour title cannot establish labour
+        # from a localized week count alone.
+        weeks = standard | localized if {"labour", "labor"} & nt.query.keys() else standard
+        newborn_weeks = standard | newborn
+        hits = self.index.score(nt)
+        # The lexical tokenizer can drop numbers surrounded by non-Latin
+        # words. Give confirmed counts ordinary word weight only for week
+        # titles, leaving unrelated numerical matches and the query intact.
+        if newborn:
+            counts = {str(w): max(1.0, nt.query.get(str(w), 0.0)) for w in newborn}
+            measured = self.index.score(replace(nt, query={**nt.query, **counts}))
+            hits = hits | {
+                c: h for c, h in measured.items()
+                if "completed weeks" in self.mms.nodes[c].title
+            }
+        weight_context = bool(_WEIGHT_CONTEXT.search(note))
+        return {
+            code: hit for code, hit in hits.items()
+            if _measurement_supported(
+                self.mms.nodes[code].title,
+                newborn_weeks if "newborn" in self.mms.nodes[code].title else weeks,
+                bounds, weight_context,
+            )
+        }
+
     def analyse(self, note: str, extra: Iterable[str] = (), add: Iterable[str] = (), promote: Iterable[str] = ()) -> Analysis:
         """Rank every subtree the note touches, best first.
 
@@ -194,14 +271,7 @@ class LocalCoder:
                 for t in toks:
                     nt.query[t] = max(nt.query.get(t, 0.0), EXTRA_W)
         patient = read_patient(note)
-        counts = _WEEK_COUNT.findall(note)
-        weeks = {int(n or value) for bound, n, value in counts if not bound}
-        bounds = {int(n) for bound, n, _ in counts if bound}
-        weight_context = bool(_WEIGHT_CONTEXT.search(note))
-        hits = {
-            code: hit for code, hit in self.index.score(nt).items()
-            if _measurement_supported(self.mms.nodes[code].title, weeks, bounds, weight_context)
-        }
+        hits = self._measurement_hits(note, nt)
         by_root: dict[str, list[str]] = defaultdict(list)
         for code in hits:
             if self.mms.is_leaf(code):

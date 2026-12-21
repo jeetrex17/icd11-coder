@@ -717,3 +717,4 @@ coders review fresh examples before extending the glossary again.
 
 A bare age could match a gestational week and a dose could match a newborn weight, so the local coder now checks the number for nearby week or gestation wording and requires weight context for birth-weight ranges.
 All four offline scores stayed unchanged, and the four unsupported KA21 subcodes disappeared.
+The follow-up `fix: recognise week counts in other languages` restores multilingual week counts with newborn context, including native digits, while leaving all four offline scores unchanged.
